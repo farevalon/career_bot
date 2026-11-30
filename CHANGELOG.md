@@ -1,12 +1,12 @@
 # Changelog
 
 All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package version is still 0.1.0; entries are grouped by
-pull request until a release is tagged.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). No release has been tagged yet (the package version is still
+0.1.0), so changes are grouped by pull request, newest first. All three pull requests below are merged into `main`.
 
 ## [Unreleased]
 
-### Refactoring and documentation (this branch)
+### Refactoring and documentation ([#3](https://github.com/farevalon/career_bot/pull/3)) - merged 2026-11-30
 
 #### Changed
 - Split `modules/ui.py` (560 lines) into the `modules/ui/` package: `common`, `assessment`, `tabs`, `match_view`,
@@ -21,7 +21,10 @@ pull request until a release is tagged.
 - `.env.example` listing `OPENROUTER_API_KEY` and the optional environment variables.
 - This changelog.
 
-### Parallel execution and a single assessment button ([#2](https://github.com/farevalon/career_bot/pull/2))
+### Parallel execution and a single assessment button ([#2](https://github.com/farevalon/career_bot/pull/2)) - merged 2026-11-30
+
+PR #2 was merged into PR #1's branch after PR #1 had already reached `main`, so its commit (`8edc152`) arrived in
+`main` via PR #3.
 
 #### Added
 - Settings → Performance: toggle for parallel execution and a maximum-workers slider (saved with sessions).
@@ -38,7 +41,7 @@ pull request until a release is tagged.
 - Report search embeds all query variants in one request instead of one request per variant.
 - Usage tracker is thread-safe.
 
-### Career consultant app ([#1](https://github.com/farevalon/career_bot/pull/1))
+### Career consultant app ([#1](https://github.com/farevalon/career_bot/pull/1)) - merged 2026-11-30
 
 #### Added
 - Streamlit app: user information, job market analysis, strategic development, personal development, career chat
@@ -58,4 +61,9 @@ pull request until a release is tagged.
 
 ## [0.1.0] - Initial project setup
 
+Not a tagged release: the initial commit (`b3bdfac`), with the version set in `pyproject.toml`.
+
 - Project scaffold managed with uv.
+
+[Unreleased]: https://github.com/farevalon/career_bot/compare/b3bdfac...main
+[0.1.0]: https://github.com/farevalon/career_bot/commit/b3bdfac
