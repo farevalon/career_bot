@@ -115,14 +115,15 @@ def fetch_arbeitsagentur(keywords: str, location: str, limit: int = 15) -> list[
 FETCHERS = {"linkedin": fetch_linkedin, "stepstone": fetch_stepstone, "arbeitsagentur": fetch_arbeitsagentur}
 
 
-def fetch_job_market(keywords: str, location: str, sources: list[str], limit: int = 15):
-    """Fetch postings from the selected sources in parallel. Returns (postings, errors_by_source)."""
+def fetch_job_market(keywords: str, location: str, sources: list[str], limit: int = 15, max_workers: int = 4):
+    """Fetch postings from the selected sources (in parallel unless max_workers is 1).
+    Returns (postings, errors_by_source)."""
     active = {name: FETCHERS[name] for name in sources if name in FETCHERS}
     postings: list[JobPosting] = []
     errors: dict[str, str] = {}
     if not active:
         return postings, errors
-    with ThreadPoolExecutor(max_workers=len(active)) as pool:
+    with ThreadPoolExecutor(max_workers=max(1, min(max_workers, len(active)))) as pool:
         futures = {name: pool.submit(fn, keywords, location, limit) for name, fn in active.items()}
         for name, future in futures.items():
             try:

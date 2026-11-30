@@ -31,7 +31,7 @@ def _llm():
 
 def _require_profile() -> bool:
     if st.session_state.profile is None:
-        st.info("Upload your CV and extract your profile in the User information tab first.")
+        st.info("Upload your CV and extract your profile in the User information tab, then click **Generate assessment** at the top.")
         return False
     return True
 
@@ -47,10 +47,10 @@ def _chips(label: str, items: list[str]) -> None:
         st.markdown(f"**{label}:** " + " · ".join(items))
 
 
-def _detail_level(key: str) -> str:
-    """Concise / detailed switch shown next to each assessment's generate button."""
-    return st.segmented_control(
-        "Detail level", list(DETAIL_LEVELS), default="Detailed", required=True, key=f"detail_{key}",
+def _detail_level(container) -> str:
+    """Concise / detailed switch applied to all three assessments."""
+    return container.segmented_control(
+        "Detail level", list(DETAIL_LEVELS), default="Detailed", required=True, key="detail_level",
         help="Concise: short bullet points per section. Detailed: full explanations with evidence.",
     ) or "Detailed"
 
@@ -60,9 +60,9 @@ def _money(value: float) -> str:
 
 
 def _compute_match() -> None:
-    st.session_state.match = matching.match_profile_to_postings(
+    st.session_state.match = analysis.match_profile(
         st.session_state.profile, st.session_state.prefs, st.session_state.market.postings,
-        kb.get_embeddings(st.session_state.settings),
+        st.session_state.settings,
     )
 
 
@@ -159,10 +159,84 @@ def _match_section() -> None:
         st.rerun()
 
 
+# ---------- one button for all assessments ----------
+CV_KEY = "cv_file"  # key of the CV uploader in the User information tab
+
+
+def assessment_panel() -> None:
+    """Rendered above the tabs, so the tabs below show the new results in the same run.
+    The button becomes available once the profile has been extracted from the CV."""
+    ready = st.session_state.profile is not None
+    with st.container(border=True, horizontal=True, vertical_alignment="bottom"):
+        detail = _detail_level(st)
+        clicked = st.button(
+            "Generate assessment", type="primary", icon=":material/insights:", disabled=not ready,
+            help="Runs the job market analysis, the strategic development projection and the personal "
+                 "development plan, in that order.",
+        )
+    if not ready:
+        st.caption("Upload your CV and extract your profile in the User information tab to enable the assessment.")
+    if clicked:
+        _run_all_assessments(detail)
+
+
+def _run_all_assessments(detail: str) -> None:
+    """Job market analysis -> strategic development -> personal development.
+
+    The tabs run sequentially on purpose: the strategic projection uses the job market analysis, and the
+    development plan uses both. Inside the job market step, independent tasks run in parallel
+    (see analysis.run_job_market_step).
+    """
+    llm = _llm()
+    if not llm:
+        return
+    profile, prefs, settings = st.session_state.profile, st.session_state.prefs, st.session_state.settings
+    for key in ("market", "match"):
+        st.session_state[key] = None
+    for key in ("assessment", "strategy", "plan"):
+        st.session_state[key] = ""
+
+    step = "Job market analysis"
+    with st.status("Generating assessments…", expanded=True) as status:
+        try:
+            with usage.feature(step):
+                st.write("**1/3 Job market analysis**" + (" (independent tasks in parallel)" if
+                                                           settings.workers > 1 else ""))
+                result = analysis.run_job_market_step(
+                    profile, prefs, settings, llm, detail, on_progress=lambda msg: st.write(f"- {msg}")
+                )
+                st.session_state.market = result.ctx
+                st.session_state.assessment = result.assessment
+                st.session_state.match = result.match
+                if result.match_error:
+                    st.warning(f"Profile match skipped: {result.match_error}")
+
+            step = "Strategic development"
+            with usage.feature(step):
+                st.write("**2/3 Strategic development** (uses the job market analysis)…")
+                st.session_state.strategy = analysis.project_strategy(profile, prefs, result.assessment, llm, detail)
+
+            step = "Personal development"
+            with usage.feature(step):
+                st.write("**3/3 Personal development plan** (uses both previous results)…")
+                st.session_state.plan = analysis.build_development_plan(
+                    profile, prefs, result.assessment, st.session_state.strategy, llm, detail
+                )
+            status.update(label="Assessments ready. Open the tabs below to read them.", state="complete",
+                          expanded=False)
+        except Exception as exc:
+            status.update(label=f"Stopped at: {step}", state="error")
+            st.error(f"{step} failed: {exc}")
+
+
 # ---------- tabs ----------
 def user_information_tab() -> None:
     st.subheader("User information")
-    uploaded = st.file_uploader("Upload your CV", type=["pdf", "docx", "txt", "md"])
+    uploaded = st.file_uploader("Upload your CV", type=["pdf", "docx", "txt", "md"], key=CV_KEY)
+    if uploaded is not None and st.session_state.profile is not None and st.session_state.cv_name != uploaded.name:
+        st.caption(f"The current profile comes from another file. Extract again to use {uploaded.name}.")
+    if st.session_state.pop("_profile_extracted", False):
+        st.success("Profile extracted. **Generate assessment** at the top is now available.")
     if st.button("Extract profile from CV", type="primary", disabled=uploaded is None):
         llm = _llm()
         if llm:
@@ -170,9 +244,12 @@ def user_information_tab() -> None:
                 try:
                     st.session_state.cv_text = extract_text(uploaded.name, uploaded.getvalue())
                     st.session_state.profile = parse_profile(st.session_state.cv_text, llm)
-                    st.success("Profile extracted.")
+                    st.session_state.cv_name = uploaded.name
+                    st.session_state._profile_extracted = True
                 except Exception as exc:
                     st.error(f"Could not extract the profile: {exc}")
+            if st.session_state.get("_profile_extracted"):
+                st.rerun()  # the button above the tabs was drawn before extraction; redraw it enabled
 
     profile = st.session_state.profile
     if profile:
@@ -208,33 +285,8 @@ def job_market_analysis_tab() -> None:
     if not _require_profile():
         return
 
-    detail = _detail_level("market")
-    if st.button("Generate assessment", type="primary"):
-        llm = _llm()
-        if llm:
-            try:
-                with usage.feature("Job market analysis"), st.status("Generating assessment…", expanded=True) as status:
-                    st.write("Retrieving job postings and WEF insights…")
-                    ctx = analysis.gather_market_context(
-                        st.session_state.profile, st.session_state.prefs, st.session_state.settings, llm
-                    )
-                    st.write(f"Found {ctx.summary['total']} postings and {len(ctx.wef_docs)} WEF passages.")
-                    st.write("Assessing the information with the LLM…")
-                    st.session_state.assessment = analysis.assess_industry(
-                        ctx, st.session_state.profile, st.session_state.prefs, llm, detail
-                    )
-                    st.session_state.market = ctx
-                    st.session_state.match = None
-                    if ctx.postings:
-                        st.write("Matching your profile with the positions (embeddings)…")
-                        try:
-                            _compute_match()
-                        except Exception as exc:
-                            st.warning(f"Profile match skipped: {exc}")
-                    status.update(label="Assessment ready", state="complete")
-            except Exception as exc:
-                st.error(f"Assessment failed: {exc}")
-
+    if not st.session_state.market:
+        st.info("Click **Generate assessment** at the top to analyse the job market.")
     ctx = st.session_state.market
     if ctx:
         for source, error in ctx.errors.items():
@@ -270,21 +322,10 @@ def strategic_development_tab() -> None:
     st.caption("Projects future demand and emerging positions from your profile and the industry assessment.")
     if not _require_profile():
         return
-    if not st.session_state.assessment:
-        st.info("Tip: generate the job market analysis first for a data-backed projection.")
-    detail = _detail_level("strategy")
-    if st.button("Generate future projection", type="primary"):
-        llm = _llm()
-        if llm:
-            with usage.feature("Strategic development"), st.spinner("Projecting future demand and emerging roles…"):
-                try:
-                    st.session_state.strategy = analysis.project_strategy(
-                        st.session_state.profile, st.session_state.prefs, st.session_state.assessment, llm, detail
-                    )
-                except Exception as exc:
-                    st.error(f"Projection failed: {exc}")
     if st.session_state.strategy:
         st.markdown(st.session_state.strategy)
+    else:
+        st.info("Click **Generate assessment** at the top. The projection builds on the job market analysis.")
 
 
 def personal_development_tab() -> None:
@@ -296,21 +337,12 @@ def personal_development_tab() -> None:
         f"Tailored to {profile.years_of_experience:g} years of experience "
         f"({seniority_level(profile.years_of_experience)}) and the previous tabs."
     )
-    detail = _detail_level("plan")
-    if st.button("Generate development plan", type="primary"):
-        llm = _llm()
-        if llm:
-            with usage.feature("Personal development"), st.spinner("Building your 3-month, 6-month and 1–2-year plan…"):
-                try:
-                    st.session_state.plan = analysis.build_development_plan(
-                        profile, st.session_state.prefs, st.session_state.assessment, st.session_state.strategy, llm,
-                        detail,
-                    )
-                except Exception as exc:
-                    st.error(f"Plan generation failed: {exc}")
     if st.session_state.plan:
         st.markdown(st.session_state.plan)
         st.download_button("Download plan (Markdown)", st.session_state.plan, "development_plan.md", "text/markdown")
+    else:
+        st.info("Click **Generate assessment** at the top. The plan builds on the job market analysis and the "
+                "strategic projection.")
 
 
 def career_chat_tab() -> None:
@@ -391,6 +423,20 @@ def settings_tab() -> None:
         c2, "Reasoning effort", REASONING_OPTIONS, s.reasoning_effort,
         help="Sent to OpenRouter as reasoning.effort. 'default' lets the model decide; 'none' disables reasoning. "
              "Ignored by models without reasoning support. Higher effort means deeper analysis, more tokens and cost.",
+    )
+
+    st.markdown("#### Performance")
+    c1, c2 = st.columns(2, vertical_alignment="bottom")
+    s.parallel = c1.toggle(
+        "Run independent operations in parallel", s.parallel,
+        help="Job sources and WEF retrieval are fetched together, the assessment and profile match run together, "
+             "the chat runs several tool calls at once, and embedding batches and report downloads are sent "
+             "concurrently. Turn off to run everything one step at a time (easier to debug).",
+    )
+    s.max_workers = c2.slider(
+        "Maximum parallel workers", 2, 8, s.max_workers, disabled=not s.parallel,
+        help="How many requests may run at the same time. Higher is faster but can hit OpenRouter or job-site "
+             "rate limits.",
     )
 
     st.markdown("#### Data sources")

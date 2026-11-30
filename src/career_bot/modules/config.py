@@ -67,6 +67,8 @@ class Settings:
     temperature: float = 0.3
     max_tokens: int = 4000
     reasoning_effort: str = "default"
+    parallel: bool = True  # run independent API calls, scraping and downloads concurrently
+    max_workers: int = 4
     max_jobs_per_source: int = 15
     rag_query_translation: bool = True
     rag_top_n: int = 6
@@ -77,6 +79,11 @@ class Settings:
     @property
     def vector_dir(self) -> Path:
         return self.data_dir / "chroma"
+
+    @property
+    def workers(self) -> int:
+        """Thread count for concurrent operations; 1 means sequential."""
+        return max(1, self.max_workers) if self.parallel else 1
 
     @property
     def job_sources(self) -> list[str]:
