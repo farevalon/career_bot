@@ -27,6 +27,7 @@ def main() -> None:
     usage.activate(st.session_state.usage)  # every API call in this run is recorded for this session
     st.title("Career Consultant Bot")
     st.caption("Career advice grounded in World Economic Forum reports and live job-market data.")
+    ui.assessment_panel()
     for tab, render in zip(st.tabs(list(TABS)), TABS.values()):
         with tab:
             render()

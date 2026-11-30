@@ -6,6 +6,7 @@ usage without knowing about Streamlit. The app activates the session's tracker a
 from __future__ import annotations
 
 import logging
+import threading
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field
@@ -16,6 +17,7 @@ import requests
 from langchain_core.callbacks import BaseCallbackHandler
 
 log = logging.getLogger(__name__)
+_LOCK = threading.Lock()  # records can arrive from several worker threads at once
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 
@@ -38,7 +40,8 @@ class UsageTracker:
     records: list[UsageRecord] = field(default_factory=list)
 
     def add(self, record: UsageRecord) -> None:
-        self.records.append(record)
+        with _LOCK:
+            self.records.append(record)
 
     def reset(self) -> None:
         self.records.clear()

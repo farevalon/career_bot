@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import partial
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 from career_bot.modules.config import Settings
 from career_bot.modules.models import CandidateProfile, CareerPreferences, profile_to_text
+from career_bot.modules.parallel import run_parallel
 from career_bot.modules.prompts import load_prompt_text
+from career_bot.modules.rag import parse_queries
 from career_bot.modules.tools import build_tools
 
 MAX_HISTORY = 10
@@ -20,7 +23,6 @@ FOLLOW_UP_INSTRUCTIONS = (
 )
 # The marker line, tolerating Markdown decoration the model may add (e.g. "**Follow-up questions:**", "### ...").
 _FOLLOW_UP_SPLIT = re.compile(r"^[ \t#*_`>]*follow[- ]?up questions[ \t]*:?[ \t*_`]*$", re.IGNORECASE | re.MULTILINE)
-_BULLET = re.compile(r"^\s*(\d+[.)]|[-*•])\s*")
 
 
 @dataclass
@@ -44,12 +46,20 @@ def split_follow_ups(answer: str) -> tuple[str, list[str]]:
     parts = _FOLLOW_UP_SPLIT.split(answer, maxsplit=1)
     if len(parts) < 2:
         return answer.strip(), []
-    questions = [_BULLET.sub("", line).strip().strip("*") for line in parts[1].splitlines()]
-    return parts[0].strip(), [q for q in questions if q][:3]
+    questions = [q.strip("*").strip() for q in parse_queries(parts[1], limit=3)]
+    return parts[0].strip(), [q for q in questions if q]
 
 
 def to_messages(history: list[dict]) -> list:
     return [HumanMessage(m["content"]) if m["role"] == "user" else AIMessage(m["content"]) for m in history]
+
+
+def _run_tool(registry: dict, call: dict) -> str:
+    selected = registry.get(call["name"])
+    try:
+        return str(selected.invoke(call["args"]) if selected else f"Unknown tool: {call['name']}")
+    except Exception as exc:
+        return f"Tool error: {exc}"
 
 
 def chat(question: str, history: list[dict], ctx: BotContext, max_steps: int = 5) -> tuple[str, list[dict]]:
@@ -70,13 +80,10 @@ def chat(question: str, history: list[dict], ctx: BotContext, max_steps: int = 5
         messages.append(reply)
         if not reply.tool_calls:
             return _content_text(reply), tool_log
-        for call in reply.tool_calls:
-            selected = registry.get(call["name"])
-            try:
-                output = selected.invoke(call["args"]) if selected else f"Unknown tool: {call['name']}"
-            except Exception as exc:
-                output = f"Tool error: {exc}"
-            messages.append(ToolMessage(content=str(output), tool_call_id=call["id"]))
-            tool_log.append({"name": call["name"], "args": call["args"], "output": str(output)})
+        # Independent tool calls requested in the same turn run concurrently when enabled.
+        outputs = run_parallel([partial(_run_tool, registry, call) for call in reply.tool_calls], ctx.settings.workers)
+        for call, output in zip(reply.tool_calls, outputs):
+            messages.append(ToolMessage(content=output, tool_call_id=call["id"]))
+            tool_log.append({"name": call["name"], "args": call["args"], "output": output})
 
     return "I reached the tool-call limit before finishing. Try a narrower question.", tool_log

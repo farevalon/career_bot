@@ -42,7 +42,10 @@ def build_tools(ctx: "BotContext") -> list:
     def live_job_search(keywords: str, location: str = "") -> str:
         """Fetch current job openings live from LinkedIn, StepStone and the Bundesagentur für Arbeit
         for the given keywords and location. Use when the user wants fresh openings."""
-        postings, errors = fetch_job_market(keywords, location or ctx.prefs.location, ctx.settings.job_sources, limit=5)
+        postings, errors = fetch_job_market(
+            keywords, location or ctx.prefs.location, ctx.settings.job_sources, limit=5,
+            max_workers=ctx.settings.workers,
+        )
         try:
             kb.index_postings(postings, ctx.settings)
         except Exception:

@@ -12,6 +12,7 @@ from career_bot.modules.usage import UsageTracker
 
 DEFAULTS = {
     "cv_text": "",
+    "cv_name": "",  # file the current profile was extracted from
     "profile": None,
     "prefs": CareerPreferences(),
     "market": None,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 import requests
@@ -14,6 +14,7 @@ from langchain_core.embeddings import Embeddings
 from career_bot.modules import usage
 from career_bot.modules.config import Settings
 from career_bot.modules.market_data import JobPosting
+from career_bot.modules.parallel import run_parallel
 
 WEF_COLLECTION = "wef_reports"
 JOBS_COLLECTION = "job_postings"
@@ -40,36 +41,38 @@ def split_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) 
 class OpenRouterEmbeddings(Embeddings):
     """Embeddings via OpenRouter's /embeddings endpoint that record token usage and cost for every call."""
 
-    def __init__(self, model: str, api_key: str, base_url: str, batch_size: int = 64):
+    def __init__(self, model: str, api_key: str, base_url: str, batch_size: int = 64, max_workers: int = 1):
         from openai import OpenAI
 
         self.model = model
         self.batch_size = batch_size
+        self.max_workers = max_workers
         self.client = OpenAI(api_key=api_key, base_url=base_url, default_headers={"X-Title": "Career Consultant Bot"})
 
+    def _embed_batch(self, batch: list[str]) -> list[list[float]]:
+        resp = self.client.embeddings.create(model=self.model, input=batch, encoding_format="float")
+        usage.record_usage("embedding", self.model, resp.usage.model_dump() if resp.usage else None)
+        return [item.embedding for item in sorted(resp.data, key=lambda item: item.index)]
+
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        vectors: list[list[float]] = []
-        for start in range(0, len(texts), self.batch_size):
-            resp = self.client.embeddings.create(
-                model=self.model, input=texts[start:start + self.batch_size], encoding_format="float"
-            )
-            usage.record_usage("embedding", self.model, resp.usage.model_dump() if resp.usage else None)
-            vectors.extend(item.embedding for item in sorted(resp.data, key=lambda item: item.index))
-        return vectors
+        """Embed in batches; batches are sent concurrently when max_workers > 1."""
+        batches = [texts[i:i + self.batch_size] for i in range(0, len(texts), self.batch_size)]
+        results = run_parallel([partial(self._embed_batch, b) for b in batches], self.max_workers)
+        return [vector for batch in results for vector in batch]
 
     def embed_query(self, text: str) -> list[float]:
         return self.embed_documents([text])[0]
 
 
-@lru_cache(maxsize=4)
-def _embeddings(model: str, api_key: str, base_url: str) -> OpenRouterEmbeddings:
-    return OpenRouterEmbeddings(model=model, api_key=api_key, base_url=base_url)
+@lru_cache(maxsize=8)
+def _embeddings(model: str, api_key: str, base_url: str, max_workers: int) -> OpenRouterEmbeddings:
+    return OpenRouterEmbeddings(model=model, api_key=api_key, base_url=base_url, max_workers=max_workers)
 
 
 def get_embeddings(settings: Settings) -> OpenRouterEmbeddings:
     if not settings.openrouter_api_key:
         raise ValueError("OPENROUTER_API_KEY is missing in .env; it is needed to create embeddings.")
-    return _embeddings(settings.embedding_model, settings.openrouter_api_key, settings.base_url)
+    return _embeddings(settings.embedding_model, settings.openrouter_api_key, settings.base_url, settings.workers)
 
 
 def collection_name(base: str, embedding_model: str) -> str:
@@ -119,17 +122,20 @@ def load_pdf_documents(path: Path, url: str = "") -> list[Document]:
 def ingest_wef_reports(settings: Settings, urls: list[str] | None = None) -> int:
     """Download WEF report PDFs, chunk them and upsert into the vector store. Returns the number of chunks."""
     store = get_store(WEF_COLLECTION, settings)
+    urls = urls or settings.wef_report_urls
+    raw_dir = settings.data_dir / "raw"
+    paths = run_parallel([partial(download, url, raw_dir) for url in urls], settings.workers)
     total = 0
-    for url in urls or settings.wef_report_urls:
-        path = download(url, settings.data_dir / "raw")
+    for url, path in zip(urls, paths):
         chunks = [
             Document(page_content=chunk, metadata=dict(doc.metadata))
             for doc in load_pdf_documents(path, url)
             for chunk in split_text(doc.page_content)
         ]
         ids = [f"{path.stem}-{i}" for i in range(len(chunks))]
-        for start in range(0, len(chunks), 64):
-            store.add_documents(chunks[start:start + 64], ids=ids[start:start + 64])
+        # Large groups so the embeddings client can send its 64-text batches concurrently.
+        for start in range(0, len(chunks), 512):
+            store.add_documents(chunks[start:start + 512], ids=ids[start:start + 512])
         total += len(chunks)
     return total
 
