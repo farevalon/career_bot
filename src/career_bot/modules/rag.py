@@ -12,6 +12,7 @@ _BULLET = re.compile(r"^\s*(\d+[.)]|[-*•])\s*")
 
 
 def parse_queries(raw: str, limit: int) -> list[str]:
+    """One item per non-empty line, without list markers (1. / 1) / - / * / •)."""
     queries = [_BULLET.sub("", line).strip() for line in raw.splitlines()]
     return [q for q in queries if q][:limit]
 

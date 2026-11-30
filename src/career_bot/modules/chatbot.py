@@ -11,6 +11,7 @@ from career_bot.modules.config import Settings
 from career_bot.modules.models import CandidateProfile, CareerPreferences, profile_to_text
 from career_bot.modules.parallel import run_parallel
 from career_bot.modules.prompts import load_prompt_text
+from career_bot.modules.rag import parse_queries
 from career_bot.modules.tools import build_tools
 
 MAX_HISTORY = 10
@@ -22,7 +23,6 @@ FOLLOW_UP_INSTRUCTIONS = (
 )
 # The marker line, tolerating Markdown decoration the model may add (e.g. "**Follow-up questions:**", "### ...").
 _FOLLOW_UP_SPLIT = re.compile(r"^[ \t#*_`>]*follow[- ]?up questions[ \t]*:?[ \t*_`]*$", re.IGNORECASE | re.MULTILINE)
-_BULLET = re.compile(r"^\s*(\d+[.)]|[-*•])\s*")
 
 
 @dataclass
@@ -46,8 +46,8 @@ def split_follow_ups(answer: str) -> tuple[str, list[str]]:
     parts = _FOLLOW_UP_SPLIT.split(answer, maxsplit=1)
     if len(parts) < 2:
         return answer.strip(), []
-    questions = [_BULLET.sub("", line).strip().strip("*") for line in parts[1].splitlines()]
-    return parts[0].strip(), [q for q in questions if q][:3]
+    questions = [q.strip("*").strip() for q in parse_queries(parts[1], limit=3)]
+    return parts[0].strip(), [q for q in questions if q]
 
 
 def to_messages(history: list[dict]) -> list:
