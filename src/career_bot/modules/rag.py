@@ -37,7 +37,13 @@ def reciprocal_rank_fusion(result_lists: list[list[Document]], k: int = 60, top_
 
 def retrieve(question: str, store, llm, translate: bool = True, k: int = 4, top_n: int = 6) -> list[Document]:
     queries = translate_query(question, llm) if translate else [question]
-    return reciprocal_rank_fusion([store.similarity_search(q, k=k) for q in queries], top_n=top_n)
+    embeddings = getattr(store, "embeddings", None)
+    if len(queries) > 1 and embeddings is not None:
+        # One embeddings request for all query variants instead of one request per query.
+        results = [store.similarity_search_by_vector(v, k=k) for v in embeddings.embed_documents(queries)]
+    else:
+        results = [store.similarity_search(q, k=k) for q in queries]
+    return reciprocal_rank_fusion(results, top_n=top_n)
 
 
 def format_docs(docs: list[Document]) -> str:

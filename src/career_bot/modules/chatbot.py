@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import partial
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 from career_bot.modules.config import Settings
 from career_bot.modules.models import CandidateProfile, CareerPreferences, profile_to_text
+from career_bot.modules.parallel import run_parallel
 from career_bot.modules.prompts import load_prompt_text
 from career_bot.modules.tools import build_tools
 
@@ -52,6 +54,14 @@ def to_messages(history: list[dict]) -> list:
     return [HumanMessage(m["content"]) if m["role"] == "user" else AIMessage(m["content"]) for m in history]
 
 
+def _run_tool(registry: dict, call: dict) -> str:
+    selected = registry.get(call["name"])
+    try:
+        return str(selected.invoke(call["args"]) if selected else f"Unknown tool: {call['name']}")
+    except Exception as exc:
+        return f"Tool error: {exc}"
+
+
 def chat(question: str, history: list[dict], ctx: BotContext, max_steps: int = 5) -> tuple[str, list[dict]]:
     """Answer a question, letting the model call tools up to max_steps times. Returns (answer, tool_log)."""
     tools = build_tools(ctx)
@@ -70,13 +80,10 @@ def chat(question: str, history: list[dict], ctx: BotContext, max_steps: int = 5
         messages.append(reply)
         if not reply.tool_calls:
             return _content_text(reply), tool_log
-        for call in reply.tool_calls:
-            selected = registry.get(call["name"])
-            try:
-                output = selected.invoke(call["args"]) if selected else f"Unknown tool: {call['name']}"
-            except Exception as exc:
-                output = f"Tool error: {exc}"
-            messages.append(ToolMessage(content=str(output), tool_call_id=call["id"]))
-            tool_log.append({"name": call["name"], "args": call["args"], "output": str(output)})
+        # Independent tool calls requested in the same turn run concurrently when enabled.
+        outputs = run_parallel([partial(_run_tool, registry, call) for call in reply.tool_calls], ctx.settings.workers)
+        for call, output in zip(reply.tool_calls, outputs):
+            messages.append(ToolMessage(content=output, tool_call_id=call["id"]))
+            tool_log.append({"name": call["name"], "args": call["args"], "output": output})
 
     return "I reached the tool-call limit before finishing. Try a narrower question.", tool_log
