@@ -1,0 +1,31 @@
+import pytest
+
+from career_bot.modules.prompts import get_prompt, load_prompt_text
+
+EXPECTED = {
+    "cv_extraction": {"cv_text"},
+    "query_translation": {"question", "n"},
+    "industry_assessment": {"profile", "keywords", "location", "market_summary", "wef_context", "detail"},
+    "strategic_projection": {"profile", "assessment", "detail"},
+    "development_plan": {"profile", "years", "seniority", "assessment", "strategy", "detail"},
+}
+
+
+@pytest.mark.parametrize("name,variables", EXPECTED.items())
+def test_prompt_variables(name, variables):
+    assert set(get_prompt(name).input_variables) == variables
+
+
+def test_chat_system_formats():
+    text = load_prompt_text("chat_system").format(profile="P", assessment="A", follow_up_instructions="F")
+    assert "P" in text and "A" in text
+
+
+def test_prompts_dir_is_found():
+    from career_bot.modules.config import PROMPTS_DIR
+    assert (PROMPTS_DIR / "cv_extraction.md").is_file()
+
+
+def test_missing_prompt_has_helpful_error():
+    with pytest.raises(FileNotFoundError, match="CAREER_BOT_ROOT"):
+        load_prompt_text("does_not_exist")
