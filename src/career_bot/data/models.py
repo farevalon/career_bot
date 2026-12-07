@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from career_bot.config import DEFAULT_CAREER_GOAL, TARGET_ROLES
+from career_bot.core.config import DEFAULT_CAREER_GOAL, TARGET_ROLES
 
 
 class CandidateProfile(BaseModel):

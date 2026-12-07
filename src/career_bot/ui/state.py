@@ -5,10 +5,10 @@ import copy
 
 import streamlit as st
 
-from career_bot.config import Settings
-from career_bot.llm import get_llm as _get_llm
-from career_bot.models import CareerPreferences
-from career_bot.usage import UsageTracker
+from career_bot.core.config import Settings
+from career_bot.core.llm import get_llm as _get_llm
+from career_bot.core.usage import UsageTracker
+from career_bot.data.models import CareerPreferences
 
 DEFAULTS = {
     "cv_text": "",

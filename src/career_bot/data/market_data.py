@@ -14,7 +14,7 @@ from urllib.parse import quote
 import requests
 from bs4 import BeautifulSoup
 
-from career_bot.parallel import run_parallel
+from career_bot.core.parallel import run_parallel
 
 log = logging.getLogger(__name__)
 TIMEOUT = 15

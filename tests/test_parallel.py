@@ -6,13 +6,13 @@ from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
 
-from career_bot import usage
-from career_bot.chatbot import BotContext, chat
-from career_bot.config import Settings
-from career_bot.knowledge_base import OpenRouterEmbeddings
-from career_bot.models import CandidateProfile, CareerPreferences
-from career_bot.parallel import run_parallel
-from career_bot.rag import retrieve
+from career_bot.chat.chatbot import BotContext, chat
+from career_bot.core import usage
+from career_bot.core.config import Settings
+from career_bot.core.parallel import run_parallel
+from career_bot.data.models import CandidateProfile, CareerPreferences
+from career_bot.retrieval.knowledge_base import OpenRouterEmbeddings
+from career_bot.retrieval.rag import retrieve
 
 
 def test_settings_workers():

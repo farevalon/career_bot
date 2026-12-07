@@ -5,8 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from career_bot.config import Settings
-from career_bot.knowledge_base import ingest_wef_reports
+from career_bot.core.config import Settings
+from career_bot.retrieval.knowledge_base import ingest_wef_reports
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

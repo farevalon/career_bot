@@ -3,11 +3,12 @@ from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import FakeListChatModel, FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
 
-from career_bot import analysis, rag
-from career_bot.chatbot import BotContext, chat
-from career_bot.config import LANGUAGES, Settings
-from career_bot.models import CandidateProfile, CareerPreferences
-from career_bot.session_io import SAVED_SETTINGS
+from career_bot.assessment import analysis
+from career_bot.chat.chatbot import BotContext, chat
+from career_bot.core.config import LANGUAGES, Settings
+from career_bot.data.models import CandidateProfile, CareerPreferences
+from career_bot.data.session_io import SAVED_SETTINGS
+from career_bot.retrieval import rag
 
 DOCS = [
     Document(page_content="Analytical thinking is the top core skill employers name.", metadata={"source": "WEF"}),

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import streamlit as st
 
-from career_bot import session_io, usage
+from career_bot.core import usage
+from career_bot.data import session_io
 from career_bot.ui.common import money
 
 

@@ -21,11 +21,12 @@ nav:
   - Requirements map: requirements.md
   - Development: development.md
   - API reference:
-      - Chatbot and tools: reference/chatbot.md
-      - RAG and knowledge base: reference/rag.md
-      - Assessment pipeline: reference/analysis.md
-      - Data and job sources: reference/data.md
-      - Configuration, LLM and usage: reference/core.md
+      - chat/ (chatbot, tools): reference/chat.md
+      - retrieval/ (knowledge base, RAG): reference/retrieval.md
+      - assessment/ (pipeline, matching): reference/assessment.md
+      - data/ (models, CV, job sources, sessions): reference/data.md
+      - core/ (config, LLM, prompts, usage): reference/core.md
+      - ui/ (session state): reference/ui.md
   - Changelog: changelog.md
 
 markdown_extensions:

@@ -53,7 +53,7 @@ Every OpenRouter call is recorded with tokens and cost (sidebar, Settings → Us
 - **Languages**: Settings → Answer language (English, Deutsch, Español, Français, Italiano, Português or any other)
   sets the language of the assessments and chat.
 - **Tools**: `search_wef_reports`, `search_collected_jobs` (filterable by job board), `live_job_search`,
-  `skill_gap_analysis`, run by a `bind_tools` loop in `chatbot.py` (max 5 steps).
+  `skill_gap_analysis`, run by a `bind_tools` loop in `chat/chatbot.py` (max 5 steps).
 - **Security**: prompt-injection and scope rules in the prompts, bounded inputs (question, CV, tool arguments),
   API key only in `.env`, personal data kept local.
 
@@ -62,15 +62,36 @@ Details: [docs/architecture.md](docs/architecture.md).
 ## Structure
 
 ```text
-main.py                     # Streamlit entry point
-src/career_bot/             # config, llm, usage, parallel, prompts, models, cv_parser, market_data,
-│                           # knowledge_base, rag, matching, analysis, tools, chatbot, session_io, state
-└── ui/                     # one module per UI area (tabs, assessment panel, chat, settings, sidebar)
-prompts/                    # prompt templates (Markdown)
-scripts/                    # ingest_wef.py, fetch_jobs.py, openrouter_usage.py
-tests/                      # pytest, no network or API key needed
-docs/  mkdocs.yml           # developer docs (Read the Docs)
-pages/                      # user guide (GitHub Pages)
+main.py                         # Streamlit entry point (uv run streamlit run main.py)
+src/career_bot/                 # the package, grouped by concern (one subpackage per area)
+├── core/                       # infrastructure used everywhere
+│   ├── config.py               #   Settings (env + Settings tab), model and language lists, detail levels
+│   ├── llm.py                  #   ChatOpenAI pointed at OpenRouter (reasoning, usage callback)
+│   ├── prompts.py              #   loads prompts/*.md
+│   ├── usage.py                #   token / cost tracking
+│   └── parallel.py             #   run_parallel / TaskGroup
+├── data/                       # data in and out
+│   ├── models.py               #   CandidateProfile, preferences, pure helpers
+│   ├── cv_parser.py            #   PDF / DOCX / TXT -> text -> structured profile
+│   ├── market_data.py          #   LinkedIn / StepStone scraping, Arbeitsagentur API
+│   └── session_io.py           #   session JSON / PDF save and restore
+├── retrieval/                  # knowledge base and advanced RAG
+│   ├── knowledge_base.py       #   chunking, embeddings, Chroma stores
+│   └── rag.py                  #   query translation, hybrid search (BM25 + vectors), filters, RRF
+├── assessment/                 # the three-step assessment pipeline
+│   ├── analysis.py             #   job market step, strategic projection, development plan
+│   └── matching.py             #   profile <-> posting embedding similarity
+├── chat/                       # the career chatbot
+│   ├── chatbot.py              #   tool-calling loop, question validation, follow-ups
+│   └── tools.py                #   the four tools
+└── ui/                         # Streamlit interface, one module per area
+    ├── assessment.py, chat.py, match_view.py, settings.py, sidebar.py, tabs.py, common.py
+    └── state.py                #   session-state defaults
+prompts/                        # prompt templates (Markdown)
+scripts/                        # ingest_wef.py, fetch_jobs.py, openrouter_usage.py
+tests/                          # pytest, no network or API key needed
+docs/  mkdocs.yml               # developer docs (Read the Docs)
+pages/                          # user guide (GitHub Pages)
 ```
 
 ## Development

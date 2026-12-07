@@ -11,10 +11,10 @@ import requests
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 
-from career_bot import usage
-from career_bot.config import Settings
-from career_bot.market_data import JobPosting
-from career_bot.parallel import run_parallel
+from career_bot.core import usage
+from career_bot.core.config import Settings
+from career_bot.core.parallel import run_parallel
+from career_bot.data.market_data import JobPosting
 
 WEF_COLLECTION = "wef_reports"
 JOBS_COLLECTION = "job_postings"

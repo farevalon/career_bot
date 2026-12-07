@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import streamlit as st
 
-from career_bot import state
-from career_bot.config import DETAIL_LEVELS
+from career_bot.core.config import DETAIL_LEVELS
+from career_bot.ui import state
 
 SOURCE_LABELS = {
     "wef": "World Economic Forum reports (RAG)",

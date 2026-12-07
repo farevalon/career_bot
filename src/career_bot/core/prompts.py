@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from langchain_core.prompts import ChatPromptTemplate
 
-from career_bot.config import PROMPTS_DIR
+from career_bot.core.config import PROMPTS_DIR
 
 SEPARATOR = "---HUMAN---"
 

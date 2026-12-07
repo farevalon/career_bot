@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from langchain_openai import ChatOpenAI
 
-from career_bot.config import Settings
-from career_bot.usage import UsageCallbackHandler
+from career_bot.core.config import Settings
+from career_bot.core.usage import UsageCallbackHandler
 
 
 def request_extras(settings: Settings) -> dict:

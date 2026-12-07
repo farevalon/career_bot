@@ -1,9 +1,11 @@
-# Data and job sources
+# Data: models, CV parsing, job sources, sessions
 
-::: career_bot.models
+`src/career_bot/data/`
 
-::: career_bot.cv_parser
+::: career_bot.data.models
 
-::: career_bot.market_data
+::: career_bot.data.cv_parser
 
-::: career_bot.session_io
+::: career_bot.data.market_data
+
+::: career_bot.data.session_io

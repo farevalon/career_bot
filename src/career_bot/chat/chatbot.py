@@ -7,12 +7,12 @@ from functools import partial
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-from career_bot.config import Settings
-from career_bot.models import CandidateProfile, CareerPreferences, profile_to_text
-from career_bot.parallel import run_parallel
-from career_bot.prompts import load_prompt_text
-from career_bot.rag import parse_queries
-from career_bot.tools import build_tools
+from career_bot.chat.tools import build_tools
+from career_bot.core.config import Settings
+from career_bot.core.parallel import run_parallel
+from career_bot.core.prompts import load_prompt_text
+from career_bot.data.models import CandidateProfile, CareerPreferences, profile_to_text
+from career_bot.retrieval.rag import parse_queries
 
 MAX_HISTORY = 10
 MAX_QUESTION_CHARS = 1000

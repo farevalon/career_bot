@@ -3,12 +3,12 @@ import json
 
 from langchain_core.documents import Document
 
-from career_bot import knowledge_base as kb
-from career_bot import tools
-from career_bot.chatbot import BotContext
-from career_bot.config import Settings
-from career_bot.market_data import JobPosting
-from career_bot.models import CandidateProfile, CareerPreferences
+from career_bot.chat import tools
+from career_bot.chat.chatbot import BotContext
+from career_bot.core.config import Settings
+from career_bot.data.market_data import JobPosting
+from career_bot.data.models import CandidateProfile, CareerPreferences
+from career_bot.retrieval import knowledge_base as kb
 
 
 def make_tools(profile=None):

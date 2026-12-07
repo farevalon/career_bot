@@ -8,7 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))  # works even w
 
 import streamlit as st
 
-from career_bot import state, ui, usage
+from career_bot import ui
+from career_bot.core import usage
+from career_bot.ui import state
 
 TABS = {
     "User information": ui.user_information_tab,

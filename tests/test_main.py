@@ -6,11 +6,12 @@ from langchain_core.language_models.fake_chat_models import FakeMessagesListChat
 from langchain_core.messages import AIMessage
 from streamlit.testing.v1 import AppTest
 
-from career_bot import analysis, state
-from career_bot.analysis import JobMarketResult, MarketContext
-from career_bot.config import Settings
-from career_bot.market_data import JobPosting
-from career_bot.models import CandidateProfile
+from career_bot.assessment import analysis
+from career_bot.assessment.analysis import JobMarketResult, MarketContext
+from career_bot.core.config import Settings
+from career_bot.data.market_data import JobPosting
+from career_bot.data.models import CandidateProfile
+from career_bot.ui import state
 
 MAIN = str(Path(__file__).resolve().parents[1] / "main.py")
 

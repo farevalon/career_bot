@@ -9,7 +9,7 @@ from collections import Counter
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 
-from career_bot.prompts import get_prompt
+from career_bot.core.prompts import get_prompt
 
 _BULLET = re.compile(r"^\s*(\d+[.)]|[-*•])\s*")
 _TOKEN = re.compile(r"\w+", re.UNICODE)

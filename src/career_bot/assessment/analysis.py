@@ -7,20 +7,20 @@ from dataclasses import dataclass, field
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 
-from career_bot import knowledge_base as kb
-from career_bot.config import DETAIL_LEVELS, Settings
-from career_bot.market_data import JobPosting, fetch_job_market, summarize_postings, summary_to_text
-from career_bot.matching import MatchResult, match_profile_to_postings
-from career_bot.models import (
+from career_bot.assessment.matching import MatchResult, match_profile_to_postings
+from career_bot.core.config import DETAIL_LEVELS, Settings
+from career_bot.core.parallel import TaskGroup
+from career_bot.core.prompts import get_prompt
+from career_bot.data.market_data import JobPosting, fetch_job_market, summarize_postings, summary_to_text
+from career_bot.data.models import (
     CandidateProfile,
     CareerPreferences,
     profile_to_text,
     search_keywords,
     seniority_level,
 )
-from career_bot.parallel import TaskGroup
-from career_bot.prompts import get_prompt
-from career_bot.rag import format_docs, retrieve
+from career_bot.retrieval import knowledge_base as kb
+from career_bot.retrieval.rag import format_docs, retrieve
 
 
 @dataclass

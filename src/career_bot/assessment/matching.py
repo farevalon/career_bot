@@ -8,8 +8,8 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass, field
 
-from career_bot.market_data import JobPosting
-from career_bot.models import CandidateProfile, CareerPreferences, profile_to_text
+from career_bot.data.market_data import JobPosting
+from career_bot.data.models import CandidateProfile, CareerPreferences, profile_to_text
 
 
 @dataclass

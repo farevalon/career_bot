@@ -21,7 +21,7 @@ def find_project_root() -> Path:
     for folder in candidates:
         if (folder / "prompts" / PROMPT_MARKER).is_file():
             return folder
-    return Path(__file__).resolve().parents[2]
+    return Path(__file__).resolve().parents[3]
 
 
 PROJECT_ROOT = find_project_root()

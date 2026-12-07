@@ -6,11 +6,13 @@ from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.runnables import RunnableLambda
 
-from career_bot import analysis, cv_parser, llm, market_data
-from career_bot import knowledge_base as kb
-from career_bot.config import Settings
-from career_bot.market_data import JobPosting
-from career_bot.models import CandidateProfile, CareerPreferences
+from career_bot.assessment import analysis
+from career_bot.core import llm
+from career_bot.core.config import Settings
+from career_bot.data import cv_parser, market_data
+from career_bot.data.market_data import JobPosting
+from career_bot.data.models import CandidateProfile, CareerPreferences
+from career_bot.retrieval import knowledge_base as kb
 
 
 # ---------- LLM factory ----------

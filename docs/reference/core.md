@@ -1,9 +1,13 @@
-# Configuration, LLM and usage
+# Core: configuration, LLM, prompts, usage, parallel
 
-::: career_bot.config
+`src/career_bot/core/`
 
-::: career_bot.llm
+::: career_bot.core.config
 
-::: career_bot.prompts
+::: career_bot.core.llm
 
-::: career_bot.usage
+::: career_bot.core.prompts
+
+::: career_bot.core.usage
+
+::: career_bot.core.parallel

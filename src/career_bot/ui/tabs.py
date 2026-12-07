@@ -4,10 +4,10 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from career_bot import usage
-from career_bot.config import TARGET_ROLES
-from career_bot.cv_parser import extract_text, parse_profile
-from career_bot.models import seniority_level
+from career_bot.core import usage
+from career_bot.core.config import TARGET_ROLES
+from career_bot.data.cv_parser import extract_text, parse_profile
+from career_bot.data.models import seniority_level
 from career_bot.ui.common import SOURCE_LABELS, chips, llm_or_warn, require_profile, select
 from career_bot.ui.match_view import match_section
 

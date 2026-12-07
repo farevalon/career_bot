@@ -46,7 +46,11 @@ models; no app session was run on this branch.
 
 #### Changed
 - Layout: `main.py` moved to the project root (`uv run streamlit run main.py`); `src/career_bot/modules/` removed and
-  its modules moved up into `src/career_bot/` (imports are now `career_bot.<module>`).
+  its modules grouped by concern into subpackages, like `ui/`: `core/` (config, llm, prompts, usage, parallel),
+  `data/` (models, cv_parser, market_data, session_io), `retrieval/` (knowledge_base, rag), `assessment/` (analysis,
+  matching), `chat/` (chatbot, tools); `state` moved into `ui/`. Imports are `career_bot.<package>.<module>`; module
+  names are unchanged. Docs, README, CLAUDE.md, CONTRIBUTING and the API reference (one page per package) follow the
+  new layout.
 - Saved sessions moved from `docs/` to `sessions/`; `docs/` now holds the documentation.
 - `market_data.fetch_job_market` uses the shared `run_parallel` helper instead of its own thread pool.
 - Simplified `rag.retrieve` (one code path) and the chat loop (`AIMessage.text`).

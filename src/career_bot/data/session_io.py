@@ -14,12 +14,12 @@ from pathlib import Path
 
 from langchain_core.documents import Document
 
-from career_bot.analysis import MarketContext
-from career_bot.config import PROJECT_ROOT, Settings
-from career_bot.market_data import JobPosting
-from career_bot.matching import MatchResult
-from career_bot.models import CandidateProfile, CareerPreferences, profile_to_text
-from career_bot.usage import UsageTracker
+from career_bot.assessment.analysis import MarketContext
+from career_bot.core.config import PROJECT_ROOT, Settings
+from career_bot.data.market_data import JobPosting
+from career_bot.assessment.matching import MatchResult
+from career_bot.data.models import CandidateProfile, CareerPreferences, profile_to_text
+from career_bot.core.usage import UsageTracker
 
 FORMAT_VERSION = 1
 SESSIONS_DIR = PROJECT_ROOT / "sessions"

@@ -6,9 +6,11 @@ import json
 import pandas as pd
 import streamlit as st
 
-from career_bot import knowledge_base as kb
-from career_bot import session_io, state, usage
-from career_bot.config import EMBEDDING_OPTIONS, LANGUAGES, MODEL_OPTIONS, REASONING_OPTIONS
+from career_bot.core import usage
+from career_bot.core.config import EMBEDDING_OPTIONS, LANGUAGES, MODEL_OPTIONS, REASONING_OPTIONS
+from career_bot.data import session_io
+from career_bot.retrieval import knowledge_base as kb
+from career_bot.ui import state
 from career_bot.ui.common import SOURCE_LABELS, money, select
 
 

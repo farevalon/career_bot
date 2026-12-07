@@ -23,7 +23,7 @@ flowchart LR
 ```
 
 All LLM and embedding calls go through OpenRouter (`llm.get_llm`, `knowledge_base.get_embeddings`), so every call
-is recorded by `usage.py`.
+is recorded by `core/usage.py`.
 
 ## RAG pipeline
 

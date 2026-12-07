@@ -2,7 +2,18 @@
 
 Every part of the project brief (task description, task requirements, optional tasks, evaluation criteria) and
 where it is implemented. Code paths are relative to `src/career_bot/` unless they start with another folder;
-symbols are named (`module.function`) so the map stays valid when lines move. The [API reference](reference/chatbot.md)
+symbols are named (`module.function`) so the map stays valid when lines move. Each module lives in one folder:
+
+| Folder | Modules |
+|---|---|
+| `core/` | `config`, `llm`, `prompts`, `usage`, `parallel` |
+| `data/` | `models`, `cv_parser`, `market_data`, `session_io` |
+| `retrieval/` | `knowledge_base`, `rag` |
+| `assessment/` | `analysis`, `matching` |
+| `chat/` | `chatbot`, `tools` |
+| `ui/` | `assessment`, `chat`, `common`, `match_view`, `settings`, `sidebar`, `state`, `tabs` |
+
+So `rag.retrieve` is `retrieve` in `retrieval/rag.py`. The [API reference](reference/chat.md)
 links each symbol to its source.
 
 Status: ✅ done · ◐ partly done · ✗ not done.
@@ -16,7 +27,7 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 | Streamlit or Next.js | ✅ | Streamlit: `main.py`, `ui/` |
 | Advanced RAG with **query translation** | ✅ | `rag.translate_query` (multi-query + step-back), `prompts/query_translation.md` |
 | Advanced RAG with **structured retrieval** | ✅ | Metadata filters `rag.retrieve(where=...)` → `tools.search_collected_jobs(source=...)`; the structured profile (`models.CandidateProfile`, extracted with `with_structured_output`) shapes the search queries (`models.search_keywords`, `analysis._wef_passages`) |
-| Tool calling for practical tasks | ✅ | Four tools in `tools.py` (see 2.2) |
+| Tool calling for practical tasks | ✅ | Four tools in `chat/tools.py` (see 2.2) |
 | Focus on a specific domain | ✅ | Careers: WEF Future of Jobs Report 2025 + German / international job boards |
 | Detailed, context-aware responses | ✅ | The chat receives the candidate profile, the job market assessment and the last 10 messages (`chatbot.chat`, `chatbot.MAX_HISTORY`); assessments have a Concise / Detailed level (`config.DETAIL_LEVELS`) and build on each other |
 | VS Code as the editor | ✅ | Recommended extensions in `.vscode/extensions.json` (Python, Ruff, TOML, YAML, Markdown) |
@@ -114,8 +125,8 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 | Criterion | Where to show it |
 |---|---|
 | How RAG works | [Architecture → RAG pipeline](architecture.md#rag-pipeline): ingest → chunk → embed → translate query → hybrid search → fuse → cite |
-| Tool calling implementation | [Architecture → Tool calling](architecture.md#tool-calling); `tools.py` (schemas from type hints and docstrings), `chatbot.chat` (loop) |
-| Code organisation | One responsibility per module in `src/career_bot/`, UI in `ui/`, prompts in `prompts/`, settings in `config.Settings`, 90+ tests, pre-commit + CI ([Development](development.md)) |
+| Tool calling implementation | [Architecture → Tool calling](architecture.md#tool-calling); `chat/tools.py` (schemas from type hints and docstrings), `chatbot.chat` (loop) |
+| Code organisation | Modules grouped by concern in `src/career_bot/` (`core/`, `data/`, `retrieval/`, `assessment/`, `chat/`, `ui/`), one responsibility per module, prompts in `prompts/`, settings in `config.Settings`, 90+ tests, pre-commit + CI ([Development](development.md)) |
 | Error scenarios and edge cases | [Architecture → Error handling](architecture.md#error-handling); failure-path tests in `tests/test_main.py`, `test_tools.py`, `test_pipeline_functions.py` |
 
 ### 4.2 Technical implementation

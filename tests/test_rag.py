@@ -1,7 +1,7 @@
 from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
-from career_bot.rag import format_docs, parse_queries, reciprocal_rank_fusion, translate_query
+from career_bot.retrieval.rag import format_docs, parse_queries, reciprocal_rank_fusion, translate_query
 
 
 def test_parse_queries_strips_bullets():
@@ -27,7 +27,7 @@ def test_format_docs_numbers_sources():
 
 
 def test_retrieve_passes_metadata_filter():
-    from career_bot.rag import retrieve
+    from career_bot.retrieval.rag import retrieve
 
     class Store:
         class embeddings:

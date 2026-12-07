@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from io import BytesIO
 
-from career_bot.models import CandidateProfile
-from career_bot.prompts import get_prompt
+from career_bot.data.models import CandidateProfile
+from career_bot.core.prompts import get_prompt
 
 MAX_CV_CHARS = 15_000
 

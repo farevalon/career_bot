@@ -27,35 +27,38 @@ folder after a move (`uv sync --reinstall` fixes them). No type checker is confi
 Streamlit career-advice app: CV → structured profile → job-market data + WEF report RAG → LLM assessments and a
 tool-calling chatbot. All LLM and embedding calls go through OpenRouter's OpenAI-compatible API.
 
-**Layout.** `main.py` (project root) is the Streamlit entry point; it puts `src/` on `sys.path`. All modules live
-directly in `src/career_bot/` (imports are `career_bot.<module>`), the UI in `src/career_bot/ui/`. There is no
-`modules/` package.
+**Layout.** `main.py` (project root) is the Streamlit entry point; it puts `src/` on `sys.path`. Modules are grouped
+by concern into subpackages of `src/career_bot/`: `core/` (config, llm, prompts, usage, parallel), `data/` (models,
+cv_parser, market_data, session_io), `retrieval/` (knowledge_base, rag), `assessment/` (analysis, matching), `chat/`
+(chatbot, tools) and `ui/` (Streamlit, incl. state). Import modules by full path, e.g.
+`from career_bot.retrieval import rag`; package `__init__` files hold only a docstring (except `ui`, which re-exports
+the tab functions). New modules go into the matching subpackage; no generic `modules/` or `utils/` folder.
 
 **Flow.** `main.py` renders `ui.assessment_panel()` (the single "Generate assessment" button) *above* the tabs, then
 the tabs, then `ui.sidebar()` last. Order matters: results produced by the button in a run appear in the tabs in
 that same run, and the sidebar's cost totals include calls made during that run. The button is enabled only once
 `st.session_state.profile` exists (set by "Extract profile from CV").
 
-**Assessment pipeline** (`ui/assessment.py` → `analysis.py`). Job market analysis → strategic projection →
+**Assessment pipeline** (`ui/assessment.py` → `assessment/analysis.py`). Job market analysis → strategic projection →
 development plan run sequentially because each prompt consumes the previous output (`{assessment}`, `{strategy}`).
 Parallelism lives *inside* `analysis.run_job_market_step`, a dependency-driven `TaskGroup`: job sites ∥ WEF
 retrieval; once postings arrive, profile match and chat indexing start; the LLM assessment starts when WEF
 passages arrive. Side-task failures are returned as error strings, not raised.
 
-**Parallelism** (`parallel.py`). `run_parallel` / `TaskGroup` run tasks in a copy of the caller's `contextvars`
+**Parallelism** (`core/parallel.py`). `run_parallel` / `TaskGroup` run tasks in a copy of the caller's `contextvars`
 context and degrade to sequential when `settings.workers == 1` (Settings → Performance toggle off). Worker threads
 must not call `st.*`; UI updates go through the calling thread (e.g. `on_progress`).
 
-**Usage/cost tracking** (`usage.py`). The active `UsageTracker` is a `ContextVar`, activated from
+**Usage/cost tracking** (`core/usage.py`). The active `UsageTracker` is a `ContextVar`, activated from
 `st.session_state.usage` at the start of every run in `main.py`; `usage.feature("...")` labels calls. Recording
 happens in two places: `UsageCallbackHandler` (attached to every `ChatOpenAI` in `llm.get_llm`) and
-`OpenRouterEmbeddings` in `knowledge_base.py`. New LLM or embedding code must go through `llm.get_llm` /
+`OpenRouterEmbeddings` in `retrieval/knowledge_base.py`. New LLM or embedding code must go through `llm.get_llm` /
 `kb.get_embeddings` to be counted. Cost comes from OpenRouter's `usage.cost`, else an estimate from its price list.
 
 **LLM settings.** `llm.request_extras` sends `reasoning.effort` and `usage.include` via `extra_body`; `max_tokens`
 covers reasoning tokens too.
 
-**RAG** (`rag.py`, `knowledge_base.py`). Query translation (multi-query + step-back) → all variants embedded in one
+**RAG** (`retrieval/rag.py`, `retrieval/knowledge_base.py`). Query translation (multi-query + step-back) → all variants embedded in one
 request → per variant a Chroma vector search plus, with `settings.rag_hybrid`, a BM25 keyword search
 (`rag.keyword_index`, cached per collection size), both optionally restricted by a metadata filter (`where=`) →
 Reciprocal Rank Fusion. Chroma persists in `data/chroma`, with one collection
@@ -75,11 +78,11 @@ so update it when adding a variable. The assessment prompts take `{detail}` from
 input limits in `chatbot.validate_question`, `cv_parser` (`MAX_CV_BYTES`, `MAX_CV_CHARS`) and `tools.MAX_TOOL_INPUT`.
 Keep new tools' model-generated arguments bounded the same way.
 
-**Session state** (`state.py`): `DEFAULTS` are cleared by "Reset session"; `settings` and `usage` are deliberately
-kept. `session_io.py` serialises the session to JSON/PDF in `sessions/` and restores it; add new persistent state there
+**Session state** (`ui/state.py`): `DEFAULTS` are cleared by "Reset session"; `settings` and `usage` are deliberately
+kept. `data/session_io.py` serialises the session to JSON/PDF in `sessions/` and restores it; add new persistent state there
 too (`snapshot`/`restore`, and `SAVED_SETTINGS` for settings fields).
 
-**Job sources** (`market_data.py`): LinkedIn guest endpoint and StepStone are HTML scraping (fragile);
+**Job sources** (`data/market_data.py`): LinkedIn guest endpoint and StepStone are HTML scraping (fragile);
 Arbeitsagentur is a public REST API. Each source fails independently into an `errors` dict.
 
 ## Configuration and secrets

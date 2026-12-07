@@ -1,4 +1,4 @@
-from career_bot.models import (
+from career_bot.data.models import (
     CandidateProfile,
     CareerPreferences,
     compute_skill_gap,

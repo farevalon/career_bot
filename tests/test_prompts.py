@@ -1,6 +1,6 @@
 import pytest
 
-from career_bot.prompts import get_prompt, load_prompt_text
+from career_bot.core.prompts import get_prompt, load_prompt_text
 
 EXPECTED = {
     "cv_extraction": {"cv_text"},
@@ -24,7 +24,7 @@ def test_chat_system_formats():
 
 
 def test_prompts_dir_is_found():
-    from career_bot.config import PROMPTS_DIR
+    from career_bot.core.config import PROMPTS_DIR
     assert (PROMPTS_DIR / "cv_extraction.md").is_file()
 
 

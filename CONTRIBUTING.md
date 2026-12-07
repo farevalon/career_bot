@@ -13,8 +13,10 @@ uv run pre-commit install       # hooks run on every commit, the same ones GitHu
 
 ## Layout
 
-- `main.py` (root) is the entry point; code lives directly in `src/career_bot/` (no `modules/` level), UI code in
-  `src/career_bot/ui/`, prompts in `prompts/*.md`, settings in `config.Settings`.
+- `main.py` (root) is the entry point. Code is grouped by concern in `src/career_bot/`: `core/`, `data/`,
+  `retrieval/`, `assessment/`, `chat/`, `ui/` (see the README's structure). Put new modules in the matching
+  subpackage; no generic `modules/` or `utils/` folder. Prompts live in `prompts/*.md`, settings in
+  `core/config.py` (`Settings`).
 - Generated or personal data stays in gitignored folders: `data/`, `sessions/`, `site/`. `docs/` is documentation.
 
 ## Checks

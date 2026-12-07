@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING, Literal
 
 from langchain_core.tools import tool
 
-from career_bot import knowledge_base as kb
-from career_bot.market_data import fetch_job_market
-from career_bot.models import compute_skill_gap
-from career_bot.rag import format_docs, retrieve
+from career_bot.data.market_data import fetch_job_market
+from career_bot.data.models import compute_skill_gap
+from career_bot.retrieval import knowledge_base as kb
+from career_bot.retrieval.rag import format_docs, retrieve
 
 if TYPE_CHECKING:
-    from career_bot.chatbot import BotContext
+    from career_bot.chat.chatbot import BotContext
 
 MAX_TOOL_INPUT = 200  # characters; tool arguments are model-generated, so keep them bounded
 

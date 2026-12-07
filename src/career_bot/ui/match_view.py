@@ -4,7 +4,8 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from career_bot import analysis, matching, usage
+from career_bot.assessment import analysis, matching
+from career_bot.core import usage
 
 
 def _compute_match() -> None:

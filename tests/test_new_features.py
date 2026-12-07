@@ -5,14 +5,15 @@ from langchain_core.language_models.fake_chat_models import FakeMessagesListChat
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from career_bot import session_io, usage
-from career_bot.analysis import MarketContext
-from career_bot.chatbot import BotContext, chat, split_follow_ups
-from career_bot.config import Settings
-from career_bot.llm import request_extras
-from career_bot.market_data import JobPosting
-from career_bot.matching import cosine, match_profile_to_postings, radar_max
-from career_bot.models import CandidateProfile, CareerPreferences
+from career_bot.assessment.analysis import MarketContext
+from career_bot.assessment.matching import cosine, match_profile_to_postings, radar_max
+from career_bot.chat.chatbot import BotContext, chat, split_follow_ups
+from career_bot.core import usage
+from career_bot.core.config import Settings
+from career_bot.core.llm import request_extras
+from career_bot.data import session_io
+from career_bot.data.market_data import JobPosting
+from career_bot.data.models import CandidateProfile, CareerPreferences
 
 
 # ---------- usage tracking ----------
@@ -118,7 +119,7 @@ def test_cosine_and_radar_max():
 
 # ---------- session save / load ----------
 def test_session_roundtrip_and_pdf(tmp_path):
-    from career_bot.matching import MatchResult, PositionMatch
+    from career_bot.assessment.matching import MatchResult, PositionMatch
 
     tracker = usage.UsageTracker()
     usage.activate(tracker)

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import streamlit as st
 
-from career_bot import analysis, usage
+from career_bot.assessment import analysis
+from career_bot.core import usage
 from career_bot.ui.common import detail_level, llm_or_warn
 
 
