@@ -1,0 +1,55 @@
+site_name: Career Consultant Bot — developer docs
+site_description: Architecture, setup, usage and API reference of the Career Consultant Bot.
+repo_url: https://github.com/farevalon/career_bot
+edit_uri: edit/main/docs/
+copyright: MIT License
+
+theme:
+  name: material
+  features: [navigation.sections, navigation.top, content.code.copy, search.suggest]
+  palette:
+    - scheme: default
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - scheme: slate
+      toggle: {icon: material/weather-sunny, name: Light mode}
+
+nav:
+  - Overview: index.md
+  - Setup: setup.md
+  - Using the app: usage.md
+  - Architecture: architecture.md
+  - Requirements map: requirements.md
+  - Development: development.md
+  - API reference:
+      - Chatbot and tools: reference/chatbot.md
+      - RAG and knowledge base: reference/rag.md
+      - Assessment pipeline: reference/analysis.md
+      - Data and job sources: reference/data.md
+      - Configuration, LLM and usage: reference/core.md
+  - Changelog: changelog.md
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.highlight
+  - pymdownx.snippets:
+      base_path: [.]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: true
+            show_root_heading: true
+            members_order: source
+            docstring_style: google

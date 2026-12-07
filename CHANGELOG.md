@@ -2,11 +2,59 @@
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). No release has been tagged yet (the package version is still
-0.1.0), so changes are grouped by pull request, newest first. All three pull requests below are merged into `main`.
+0.1.0), so changes are grouped by pull request, newest first.
+
+Each pull request lists the **OpenRouter usage** (calls, tokens, cost) made while it was developed, from
+`uv run python scripts/openrouter_usage.py` over the PR's time window. The source is named on each line: OpenRouter's
+analytics API when `OPENROUTER_MANAGEMENT_KEY` is set, otherwise the per-call usage the app recorded in saved
+sessions (calls from sessions that were never saved are missing). Claude Code's own tokens are not OpenRouter calls
+and are not included.
 
 ## [Unreleased]
 
+### Requirements, docs, tooling and tests (PR pending) - branch `feature/docs-tooling-tests`
+
+**OpenRouter usage:** 0 calls, 0 tokens (0 in / 0 out), $0.0000 (source: saved app sessions). All tests use fake
+models; no app session was run on this branch.
+
+#### Added
+- Structured retrieval: `rag.retrieve(where=...)` metadata filter; `search_collected_jobs` can search one job board.
+- Security: safety rules in `prompts/chat_system.md` (scope, prompt injection, personal data, protected
+  characteristics, legal/visa referral); the CV prompt ignores instructions inside the CV.
+- Input validation: chat questions (non-empty, at most 1000 characters, also enforced by the input box), CVs at most
+  5 MB, tool arguments at most 200 characters.
+- Tests for `main.py` (Streamlit `AppTest`: tabs, chat with a tool call, assessment, errors, reset) and the
+  principal functions (tools, LLM factory, CV parsing, WEF ingestion, job-source parsers, assessment prompts,
+  usage script): 55 → 83 tests, coverage 57% → 89%.
+- Pre-commit hooks (file checks, ruff, `uv.lock` check, pytest) and a GitHub Actions CI that runs the same hooks
+  and a strict docs build.
+- Documentation: MkDocs developer docs with architecture, setup, usage, development guide, requirements map and
+  API reference generated from docstrings (Read the Docs config); a user guide for non-coders in `pages/` with a
+  GitHub Pages workflow.
+- `scripts/openrouter_usage.py`: OpenRouter tokens and cost per PR for this changelog.
+- `CONTRIBUTING.md` with the contributor rules, MIT `LICENSE`, PR template with the pre-PR checklist, ruff and pytest configuration in `pyproject.toml`.
+
+#### Changed
+- Layout: `main.py` moved to the project root (`uv run streamlit run main.py`); `src/career_bot/modules/` removed and
+  its modules moved up into `src/career_bot/` (imports are now `career_bot.<module>`).
+- Saved sessions moved from `docs/` to `sessions/`; `docs/` now holds the documentation.
+- `market_data.fetch_job_market` uses the shared `run_parallel` helper instead of its own thread pool.
+- Simplified `rag.retrieve` (one code path) and the chat loop (`AIMessage.text`).
+- Lint clean under the new ruff rules (`zip(strict=True)`, PEP 695 generics, line length 120).
+
+#### Removed
+- The `career-bot` console script, which pointed at a function that did not exist.
+
+### Changelog update ([#4](https://github.com/farevalon/career_bot/pull/4)) - merged 2026-11-30
+
+**OpenRouter usage:** 0 calls, 0 tokens (0 in / 0 out), $0.0000 (source: saved app sessions)
+
+#### Changed
+- CHANGELOG entries for the merged PRs #1-#3.
+
 ### Refactoring and documentation ([#3](https://github.com/farevalon/career_bot/pull/3)) - merged 2026-11-30
+
+**OpenRouter usage:** 33 calls, 263,479 tokens (257,299 in / 6,180 out), $0.0093 (source: saved app sessions)
 
 #### Changed
 - Split `modules/ui.py` (560 lines) into the `modules/ui/` package: `common`, `assessment`, `tabs`, `match_view`,
@@ -22,6 +70,8 @@ All notable changes to this project are documented here. The format follows
 - This changelog.
 
 ### Parallel execution and a single assessment button ([#2](https://github.com/farevalon/career_bot/pull/2)) - merged 2026-11-30
+
+**OpenRouter usage:** 0 calls, 0 tokens (0 in / 0 out), $0.0000 (source: saved app sessions)
 
 PR #2 was merged into PR #1's branch after PR #1 had already reached `main`, so its commit (`8edc152`) arrived in
 `main` via PR #3.
@@ -42,6 +92,8 @@ PR #2 was merged into PR #1's branch after PR #1 had already reached `main`, so 
 - Usage tracker is thread-safe.
 
 ### Career consultant app ([#1](https://github.com/farevalon/career_bot/pull/1)) - merged 2026-11-30
+
+**OpenRouter usage:** 25 calls, 26,933 tokens (22,032 in / 4,901 out), $0.0041 (source: saved app sessions)
 
 #### Added
 - Streamlit app: user information, job market analysis, strategic development, personal development, career chat

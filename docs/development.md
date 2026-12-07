@@ -1,0 +1,62 @@
+# Development
+
+The contributor rules are in `CONTRIBUTING.md` in the repository root; this page explains the tooling behind them.
+
+## Tests
+
+```bash
+uv run python -m pytest                                   # 80+ tests, no network or API key
+uv run python -m pytest --cov=career_bot --cov-report=term-missing
+```
+
+| File | Covers |
+|---|---|
+| `test_main.py` | `main.py` end to end with Streamlit `AppTest`: tabs, chat with a tool call, assessment, errors, reset |
+| `test_tools.py` | The four chatbot tools, metadata filter, input clipping, failure handling |
+| `test_pipeline_functions.py` | LLM factory, CV parsing, WEF ingestion, posting indexing, job-source parsers, assessment prompts |
+| `test_rag.py`, `test_chatbot.py` | Query translation, RRF, filtered retrieval, tool loop, question validation |
+| `test_job_market_step.py`, `test_parallel.py` | Dependency-driven parallel job market step |
+| `test_new_features.py` | Usage tracking, follow-up questions, profile match, sessions |
+| `test_openrouter_usage.py` | The CHANGELOG usage script |
+
+The LLM is replaced by LangChain fake models; the vector store, job sites and embeddings by small fakes.
+
+## Pre-commit and CI
+
+`.pre-commit-config.yaml` runs file checks, `ruff check --fix`, the `uv.lock` check and pytest. Install once with
+`uv run pre-commit install`. GitHub Actions (`.github/workflows/ci.yml`) runs the same config with
+`pre-commit run --all-files` and also builds these docs with `mkdocs build --strict`, so local and CI results match.
+
+## Pull requests
+
+Before opening a PR, update:
+
+1. `.gitignore`: new generated, local or secret files
+2. `CLAUDE.md`: architecture, commands or conventions
+3. `README.md`: setup or usage
+4. `CHANGELOG.md`: a section for the PR with the changes and the OpenRouter usage line:
+
+```bash
+uv run python scripts/openrouter_usage.py          # window: since the branch left origin/main, until now
+```
+
+With `OPENROUTER_MANAGEMENT_KEY` set, the numbers come from OpenRouter's analytics API (all calls in the window);
+otherwise from the per-call usage the app recorded in saved sessions (`sessions/*.json`).
+
+The PR template (`.github/pull_request_template.md`) repeats this checklist.
+
+## Commits made with Claude Code
+
+Commits created through the Claude Code CLI end with the trailer
+
+```text
+Co-Authored-By: Claude <noreply@anthropic.com>
+```
+
+so GitHub lists Claude as a co-author; PR descriptions end with "🤖 Generated with Claude Code".
+
+## Documentation
+
+- Developer docs (this site): `docs/` + `mkdocs.yml`, built by Read the Docs (`.readthedocs.yaml`). API pages are
+  generated from docstrings, so documenting a function in code updates the reference.
+- User guide for non-coders: `pages/index.html`, published by `.github/workflows/pages.yml` to GitHub Pages.

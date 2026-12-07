@@ -3,11 +3,11 @@ import time
 
 import pytest
 
-from career_bot.modules import analysis
-from career_bot.modules.config import Settings
-from career_bot.modules.market_data import JobPosting
-from career_bot.modules.models import CandidateProfile, CareerPreferences
-from career_bot.modules.parallel import TaskGroup
+from career_bot import analysis
+from career_bot.config import Settings
+from career_bot.market_data import JobPosting
+from career_bot.models import CandidateProfile, CareerPreferences
+from career_bot.parallel import TaskGroup
 
 DELAY = 0.2
 

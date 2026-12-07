@@ -1,0 +1,34 @@
+# Local hooks: `uv run pre-commit install` once, then they run on every commit.
+# GitHub runs exactly the same hooks (.github/workflows/ci.yml: `pre-commit run --all-files`), so a commit that
+# passes locally passes in CI.
+exclude: ^(data|sessions|site)/
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        args: [--unsafe]  # mkdocs.yml uses !!python tags
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+      - id: detect-private-key
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.13.13
+    hooks:
+      - id: uv-lock  # uv.lock must match pyproject.toml
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest (no network or API key needed)
+        entry: uv run python -m pytest
+        language: system
+        pass_filenames: false
+        types: [python]

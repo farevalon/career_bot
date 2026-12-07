@@ -7,21 +7,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Managed with **uv** (`uv_build` backend, src layout). Python 3.14 (`.python-version`).
 
 ```sh
-uv sync                                          # install deps (incl. dev: pytest) into .venv
-uv run streamlit run src/career_bot/main.py      # run the app
-uv run pytest                                    # all tests; no network or API key needed
-uv run pytest tests/test_parallel.py::test_settings_workers   # single test
+uv sync                                          # install deps (incl. dev: pytest, ruff, pre-commit) into .venv
+uv run streamlit run main.py                     # run the app (main.py is in the project root)
+uv run python -m pytest                          # all tests; no network or API key needed
+uv run python -m pytest tests/test_parallel.py::test_settings_workers   # single test
+uv run pre-commit run --all-files                # ruff, uv.lock check, file checks, pytest (same as GitHub CI)
+uv run ruff check .                              # lint (config in pyproject.toml)
+uv run --no-project --with-requirements docs/requirements.txt mkdocs build --strict   # developer docs
 uv run python scripts/ingest_wef.py [--url URL]  # pre-build the WEF vector store
 uv run python scripts/fetch_jobs.py "data scientist" "Berlin" # smoke-test the job sources
+uv run python scripts/openrouter_usage.py        # OpenRouter usage line for the current PR's CHANGELOG entry
 ```
 
-No linter or type checker is configured. `.gitignore` anticipates ruff and mypy; `uv run --with ruff ruff check src`
-works ad hoc.
+Use `python -m pytest`, not the `pytest` console script: the `.venv` launchers can point at the project's previous
+folder after a move (`uv sync --reinstall` fixes them). No type checker is configured.
 
 ## Architecture
 
 Streamlit career-advice app: CV → structured profile → job-market data + WEF report RAG → LLM assessments and a
 tool-calling chatbot. All LLM and embedding calls go through OpenRouter's OpenAI-compatible API.
+
+**Layout.** `main.py` (project root) is the Streamlit entry point; it puts `src/` on `sys.path`. All modules live
+directly in `src/career_bot/` (imports are `career_bot.<module>`), the UI in `src/career_bot/ui/`. There is no
+`modules/` package.
 
 **Flow.** `main.py` renders `ui.assessment_panel()` (the single "Generate assessment" button) *above* the tabs, then
 the tabs, then `ui.sidebar()` last. Order matters: results produced by the button in a run appear in the tabs in
@@ -48,7 +56,7 @@ happens in two places: `UsageCallbackHandler` (attached to every `ChatOpenAI` in
 covers reasoning tokens too.
 
 **RAG** (`rag.py`, `knowledge_base.py`). Query translation (multi-query + step-back) → all variants embedded in one
-request → Chroma search per variant → Reciprocal Rank Fusion. Chroma persists in `data/chroma`, with one collection
+request → Chroma search per variant, optionally restricted by a metadata filter (`where=`) → Reciprocal Rank Fusion. Chroma persists in `data/chroma`, with one collection
 per embedding model (`collection_name`), so switching embedding models never mixes vector sizes. The WEF store is
 auto-built on first use if empty.
 
@@ -58,8 +66,12 @@ so update it when adding a variable. The assessment prompts take `{detail}` from
 `chat_system.md` is filled with `str.format` (not a LangChain template), including `{follow_up_instructions}`;
 `chatbot.split_follow_ups` strips the suggested questions from the answer.
 
+**Security and validation.** Safety rules live in `prompts/chat_system.md` (scope, prompt injection, personal data);
+input limits in `chatbot.validate_question`, `cv_parser` (`MAX_CV_BYTES`, `MAX_CV_CHARS`) and `tools.MAX_TOOL_INPUT`.
+Keep new tools' model-generated arguments bounded the same way.
+
 **Session state** (`state.py`): `DEFAULTS` are cleared by "Reset session"; `settings` and `usage` are deliberately
-kept. `session_io.py` serialises the session to JSON/PDF in `docs/` and restores it; add new persistent state there
+kept. `session_io.py` serialises the session to JSON/PDF in `sessions/` and restores it; add new persistent state there
 too (`snapshot`/`restore`, and `SAVED_SETTINGS` for settings fields).
 
 **Job sources** (`market_data.py`): LinkedIn guest endpoint and StepStone are HTML scraping (fragile);
@@ -69,9 +81,32 @@ Arbeitsagentur is a public REST API. Each source fails independently into an `er
 
 - `.env` holds `OPENROUTER_API_KEY` (optional: `CAREER_BOT_MODEL`, `EMBEDDING_MODEL`, `CAREER_BOT_ROOT`); copy from
   `.env.example`. `config.find_project_root` locates `prompts/` by walking up from the module or cwd.
-- `docs/` (saved sessions with CV data) and `data/` (downloaded reports, Chroma) are gitignored. Don't commit
-  generated exports or CVs.
+- `sessions/` (saved sessions with CV data), `data/` (downloaded reports, Chroma) and `site/` (built docs) are
+  gitignored. Don't commit generated exports or CVs. `docs/` is the documentation and is committed.
+- `OPENROUTER_MANAGEMENT_KEY` (optional, maintainers only) lets `scripts/openrouter_usage.py` read OpenRouter's
+  analytics API; without it the script sums usage from `sessions/*.json`.
 - `.deepeval/` is gitignored for a planned LLM-as-judge script at `scripts/judge_prompts.py` (not yet present).
+
+## Documentation
+
+- `docs/` + `mkdocs.yml`: developer docs for Read the Docs (`.readthedocs.yaml`). API pages come from docstrings via
+  mkdocstrings, so new public functions need docstrings. `docs/requirements.md` maps the project requirements,
+  evaluation criteria and optional tasks to the code: update it when one of them changes.
+- `pages/index.html`: user guide for non-coders, deployed by `.github/workflows/pages.yml` to GitHub Pages. Update it
+  when user-visible behaviour changes.
+
+## Pull requests and commits
+
+Full contributor rules: `CONTRIBUTING.md`. In short:
+
+
+- Before opening a PR, update `.gitignore`, `CLAUDE.md`, `README.md` and `CHANGELOG.md`. The CHANGELOG gets one
+  section per PR with the changes and the OpenRouter usage line from `scripts/openrouter_usage.py`. The checklist is
+  in `.github/pull_request_template.md`.
+- `uv run pre-commit run --all-files` must pass; CI (`.github/workflows/ci.yml`) runs the same hooks.
+- Commits made from the Claude Code CLI end with `Co-Authored-By: Claude <noreply@anthropic.com>`, so Claude is listed
+  as a contributor.
+- Work on a feature branch; never commit to `main` directly.
 
 ## Agent skills
 
@@ -81,5 +116,5 @@ them. Use that skill for any Streamlit work.
 
 ## Testing the UI without API calls
 
-`streamlit.testing.v1.AppTest.from_file("src/career_bot/main.py")` runs the app headlessly. Inject state via
+`streamlit.testing.v1.AppTest.from_file("main.py")` runs the app headlessly (see `tests/test_main.py`). Inject state via
 `at.session_state[...]` before `run()`, and monkeypatch `analysis.*` / `state.get_llm` to avoid OpenRouter calls.

@@ -1,5 +1,10 @@
-from career_bot.modules.models import (
-    CandidateProfile, CareerPreferences, compute_skill_gap, profile_to_text, search_keywords, seniority_level,
+from career_bot.models import (
+    CandidateProfile,
+    CareerPreferences,
+    compute_skill_gap,
+    profile_to_text,
+    search_keywords,
+    seniority_level,
 )
 
 

@@ -1,0 +1,28 @@
+# Mirror of the local pre-commit hooks: the same .pre-commit-config.yaml runs here on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Install Python and dependencies (from uv.lock)
+        run: uv sync --locked
+      - name: Run the pre-commit hooks (ruff, uv.lock check, pytest, file checks)
+        run: uv run pre-commit run --all-files --show-diff-on-failure
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Build the developer docs (same build as Read the Docs)
+        run: uv run --no-project --with-requirements docs/requirements.txt mkdocs build --strict
