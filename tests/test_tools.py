@@ -30,8 +30,8 @@ def test_search_reports_empty_knowledge_base(monkeypatch):
 def test_search_collected_jobs_passes_source_filter(monkeypatch):
     seen = {}
 
-    def fake_retrieve(query, store, llm, translate, top_n, where):
-        seen.update(query=query, where=where)
+    def fake_retrieve(query, store, llm, translate, top_n, where, hybrid):
+        seen.update(query=query, where=where, hybrid=hybrid)
         return [Document(page_content="ML Engineer at Acme", metadata={"source": "StepStone"})]
 
     monkeypatch.setattr(kb, "collection_size", lambda *a: 5)
@@ -39,6 +39,7 @@ def test_search_collected_jobs_passes_source_filter(monkeypatch):
     monkeypatch.setattr(tools, "retrieve", fake_retrieve)
     out = make_tools()["search_collected_jobs"].invoke({"query": "ml " * 200, "source": "StepStone"})
     assert seen["where"] == {"source": "StepStone"}
+    assert seen["hybrid"] is True  # hybrid search is on by default
     assert len(seen["query"]) <= tools.MAX_TOOL_INPUT  # model-generated input is clipped
     assert out.startswith("[1] (StepStone")
 

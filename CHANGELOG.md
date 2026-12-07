@@ -18,6 +18,12 @@ and are not included.
 models; no app session was run on this branch.
 
 #### Added
+- Hybrid search (optional task, hard): BM25 keyword ranking (`rag.BM25`) runs next to vector search for every query
+  variant and both are fused by RRF; the index is cached per collection size; on by default, toggle in Settings →
+  Retrieval, saved with sessions.
+- Multi-language support (optional task, hard): Settings → Answer language for the assessments and chat; the chat
+  follows the user's language; search queries are always written in English, so questions in any language find
+  the English report passages.
 - Structured retrieval: `rag.retrieve(where=...)` metadata filter; `search_collected_jobs` can search one job board.
 - Security: safety rules in `prompts/chat_system.md` (scope, prompt injection, personal data, protected
   characteristics, legal/visa referral); the CV prompt ignores instructions inside the CV.
@@ -25,7 +31,7 @@ models; no app session was run on this branch.
   5 MB, tool arguments at most 200 characters.
 - Tests for `main.py` (Streamlit `AppTest`: tabs, chat with a tool call, assessment, errors, reset) and the
   principal functions (tools, LLM factory, CV parsing, WEF ingestion, job-source parsers, assessment prompts,
-  usage script): 55 → 83 tests, coverage 57% → 89%.
+  usage script, hybrid search, languages): 55 → 92 tests, coverage 57% → 89%.
 - Pre-commit hooks (file checks, ruff, `uv.lock` check, pytest) and a GitHub Actions CI that runs the same hooks
   and a strict docs build.
 - Documentation: MkDocs developer docs with architecture, setup, usage, development guide, requirements map and

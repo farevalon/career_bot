@@ -5,7 +5,7 @@ The contributor rules are in `CONTRIBUTING.md` in the repository root; this page
 ## Tests
 
 ```bash
-uv run python -m pytest                                   # 80+ tests, no network or API key
+uv run python -m pytest                                   # 90+ tests, no network or API key
 uv run python -m pytest --cov=career_bot --cov-report=term-missing
 ```
 
@@ -18,6 +18,7 @@ uv run python -m pytest --cov=career_bot --cov-report=term-missing
 | `test_job_market_step.py`, `test_parallel.py` | Dependency-driven parallel job market step |
 | `test_new_features.py` | Usage tracking, follow-up questions, profile match, sessions |
 | `test_openrouter_usage.py` | The CHANGELOG usage script |
+| `test_hybrid_and_language.py` | BM25 ranking, hybrid retrieval and its cache, answer language in prompts and sessions |
 
 The LLM is replaced by LangChain fake models; the vector store, job sites and embeddings by small fakes.
 

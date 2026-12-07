@@ -3,8 +3,10 @@
 A Streamlit app that gives career advice grounded in the **World Economic Forum Future of Jobs Report 2025** and
 **live job postings** (LinkedIn, StepStone, Bundesagentur für Arbeit). It combines:
 
-- **Advanced RAG**: query translation (multi-query + step-back), metadata-filtered similarity search in Chroma, and
-  Reciprocal Rank Fusion, with numbered source citations.
+- **Advanced RAG**: query translation (multi-query + step-back), hybrid search (vectors + BM25 keywords) with
+  metadata filters, and Reciprocal Rank Fusion, with numbered source citations.
+- **Multi-language**: assessments and chat answers in English, German, Spanish, French, Italian, Portuguese or any
+  typed language; retrieval stays accurate through English search queries.
 - **Tool calling**: a LangChain loop with four domain tools (report search, posting search, live job search,
   skill-gap analysis).
 - **Domain specialisation**: CV → structured profile → job market analysis → strategic projection → personal

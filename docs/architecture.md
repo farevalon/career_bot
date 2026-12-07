@@ -34,9 +34,20 @@ is recorded by `usage.py`.
    *step-back* question; the original question is kept first.
 3. **Structured retrieval** (`rag.retrieve`): all variants are embedded in one request; each runs a similarity
    search, optionally restricted by a metadata filter (`where={"source": "StepStone"}`).
-4. **Fusion** (`rag.reciprocal_rank_fusion`): results are merged by RRF (k = 60), rewarding passages found by
-   several variants.
-5. **Generation**: `rag.format_docs` numbers passages as `[n] (source, p. X)`; prompts require citations.
+4. **Hybrid search** (`rag.BM25`, `rag.keyword_index`, on by default): each variant also runs a BM25 keyword
+   search over all chunks of the collection (same metadata filter). BM25 scores term frequency, term rarity (IDF)
+   and chunk length, so exact terms such as "MLOps" or "SAP" are found even when embeddings rank them low. The
+   index is built once per collection size (984 WEF chunks: under 1 s; queries take milliseconds).
+5. **Fusion** (`rag.reciprocal_rank_fusion`): all vector and keyword result lists are merged by RRF (k = 60),
+   rewarding passages found by several variants or by both search types.
+6. **Generation**: `rag.format_docs` numbers passages as `[n] (source, p. X)`; prompts require citations.
+
+## Languages
+
+`Settings.language` sets the language of the assessments and chat answers (`{language}` in the prompts). If the
+user writes in another language, the chat answers in theirs. The knowledge base is English, so
+`prompts/query_translation.md` always writes search queries in English: a question in German or Spanish is
+translated into English search queries before retrieval (cross-lingual retrieval). UI labels are English.
 
 ## Tool calling
 

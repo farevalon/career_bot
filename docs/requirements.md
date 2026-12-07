@@ -10,7 +10,7 @@ Where each project requirement, evaluation criterion and optional task is implem
 | Knowledge base for the domain | WEF Future of Jobs Report 2025 (`config.WEF_REPORT_URLS`, `knowledge_base.ingest_wef_reports`) and collected job postings (`knowledge_base.index_postings`) |
 | Document retrieval with embeddings | `knowledge_base.OpenRouterEmbeddings`, Chroma via `knowledge_base.get_store` |
 | Chunking strategy | `knowledge_base.split_text`: 1200 chars, 150 overlap, paragraph / sentence boundaries |
-| Similarity search | `rag.retrieve` → `similarity_search_by_vector` |
+| Similarity search | `rag.retrieve` → `similarity_search_by_vector`, plus BM25 keyword search when hybrid search is on |
 | Query translation | `rag.translate_query` (multi-query + step-back), `prompts/query_translation.md` |
 | Structured retrieval | Metadata filter in `rag.retrieve(where=...)`, used by `tools.search_collected_jobs(source=...)` |
 | ≥ 3 tool calls | `tools.py`: `search_wef_reports`, `search_collected_jobs`, `live_job_search`, `skill_gap_analysis` |
@@ -58,10 +58,10 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 | Medium | Remote MCP server tools | ✗ | |
 | Medium | Rate limiting and API key management | ◐ | Key in `.env`, never saved; no rate limiting |
 | Medium | Logging and monitoring | ◐ | Per-call usage log with tokens and cost; Python `logging` for source failures |
-| Hard | Hybrid search | ✗ | |
+| Hard | Hybrid search | ✅ | `rag.BM25` keyword ranking + vector search per query variant, fused by `rag.reciprocal_rank_fusion`; `rag.keyword_index` caches the index per collection; Settings → Retrieval toggle (`Settings.rag_hybrid`) |
 | Hard | A/B testing of RAG strategies | ✗ | Query translation can be toggled, but results are not compared |
 | Hard | Automated knowledge base updates | ◐ | WEF store auto-built when empty; no scheduled refresh |
-| Hard | Multi-language support | ✗ | CVs in any language are summarised in English |
+| Hard | Multi-language support | ✅ | `Settings.language` (`config.LANGUAGES`, or type any) → `{language}` in the assessment and chat prompts; the chat follows the user's language; search queries are always written in English (`prompts/query_translation.md`), so questions in any language find English report passages. UI labels stay English |
 | Hard | Advanced analytics dashboard | ◐ | Usage per feature and per call; no trends over time |
 | Hard | Tools as MCP servers | ✗ | |
 | Hard | RAG evaluation (RAGAs or other) | ✗ | |
@@ -80,7 +80,7 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 
 ## Improvements
 
-- Hybrid search (BM25 + vectors, fused with the existing RRF) and a cross-encoder re-ranker.
+- A cross-encoder re-ranker on top of hybrid search.
 - RAG evaluation with RAGAs or DeepEval on a fixed question set.
 - Table-aware PDF parsing; more sources (other WEF reports, OECD, labour statistics APIs).
 - Embedding-based skill matching; streaming answers; cached query translations.

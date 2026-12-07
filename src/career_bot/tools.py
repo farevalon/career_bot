@@ -29,6 +29,7 @@ def build_tools(ctx: BotContext) -> list:
         docs = retrieve(
             _clip(query), kb.get_store(collection, ctx.settings), ctx.llm,
             translate=ctx.settings.rag_query_translation, top_n=ctx.settings.rag_top_n, where=where,
+            hybrid=ctx.settings.rag_hybrid,
         )
         return format_docs(docs) or "No relevant passages found."
 

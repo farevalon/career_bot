@@ -5,7 +5,7 @@
 
 Career advice grounded in the **World Economic Forum Future of Jobs Report 2025** and **live job-market data**
 (LinkedIn, StepStone, Bundesagentur für Arbeit Jobbörse). Built with LangChain, advanced RAG (query translation,
-structured retrieval, rank fusion), tool calling, a Chroma vector database and a Streamlit UI. All LLM and
+hybrid BM25 + vector search, structured retrieval, rank fusion), multi-language answers, tool calling, a Chroma vector database and a Streamlit UI. All LLM and
 embedding calls go through OpenRouter.
 
 | Documentation | |
@@ -47,8 +47,11 @@ Every OpenRouter call is recorded with tokens and cost (sidebar, Settings → Us
 ## How it works
 
 - **RAG**: WEF pages are chunked (1200 chars, 150 overlap) and embedded into Chroma. A question is rewritten into
-  several queries plus a step-back query, each is searched (optionally with a metadata filter), and the results
-  are merged with Reciprocal Rank Fusion. Passages are cited as `[n]`.
+  several queries plus a step-back query (always in English, the report's language). Each runs a vector search and a
+  BM25 keyword search (hybrid, optionally with a metadata filter), and all results are merged with Reciprocal Rank
+  Fusion. Passages are cited as `[n]`.
+- **Languages**: Settings → Answer language (English, Deutsch, Español, Français, Italiano, Português or any other)
+  sets the language of the assessments and chat.
 - **Tools**: `search_wef_reports`, `search_collected_jobs` (filterable by job board), `live_job_search`,
   `skill_gap_analysis`, run by a `bind_tools` loop in `chatbot.py` (max 5 steps).
 - **Security**: prompt-injection and scope rules in the prompts, bounded inputs (question, CV, tool arguments),

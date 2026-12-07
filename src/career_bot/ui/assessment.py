@@ -58,13 +58,15 @@ def _run_all_assessments(detail: str) -> None:
             step = "Strategic development"
             with usage.feature(step):
                 st.write("**2/3 Strategic development** (uses the job market analysis)…")
-                st.session_state.strategy = analysis.project_strategy(profile, prefs, result.assessment, llm, detail)
+                st.session_state.strategy = analysis.project_strategy(
+                    profile, prefs, result.assessment, llm, detail, settings.language
+                )
 
             step = "Personal development"
             with usage.feature(step):
                 st.write("**3/3 Personal development plan** (uses both previous results)…")
                 st.session_state.plan = analysis.build_development_plan(
-                    profile, prefs, result.assessment, st.session_state.strategy, llm, detail
+                    profile, prefs, result.assessment, st.session_state.strategy, llm, detail, settings.language
                 )
             status.update(label="Assessments ready. Open the tabs below to read them.", state="complete",
                           expanded=False)

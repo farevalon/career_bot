@@ -26,7 +26,8 @@ SESSIONS_DIR = PROJECT_ROOT / "sessions"
 # Settings that are restored from a session file. The API key and data folder are never stored.
 SAVED_SETTINGS = [
     "model", "embedding_model", "temperature", "max_tokens", "reasoning_effort", "max_jobs_per_source",
-    "rag_query_translation", "rag_top_n", "sources", "wef_report_urls", "parallel", "max_workers",
+    "rag_query_translation", "rag_hybrid", "rag_top_n", "language", "sources", "wef_report_urls", "parallel",
+    "max_workers",
 ]
 
 

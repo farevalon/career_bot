@@ -77,6 +77,7 @@ def chat(question: str, history: list[dict], ctx: BotContext, max_steps: int = 5
         profile=profile_to_text(ctx.profile, ctx.prefs) if ctx.profile else "No CV uploaded yet.",
         assessment=(ctx.assessment or "Not generated yet.")[:3000],
         follow_up_instructions=FOLLOW_UP_INSTRUCTIONS if ctx.suggest_follow_ups else "",
+        language=ctx.settings.language,
     )
     messages = [SystemMessage(system), *to_messages(history[-MAX_HISTORY:]), HumanMessage(question)]
     tool_log: list[dict] = []

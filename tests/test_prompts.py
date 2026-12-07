@@ -5,9 +5,9 @@ from career_bot.prompts import get_prompt, load_prompt_text
 EXPECTED = {
     "cv_extraction": {"cv_text"},
     "query_translation": {"question", "n"},
-    "industry_assessment": {"profile", "keywords", "location", "market_summary", "wef_context", "detail"},
-    "strategic_projection": {"profile", "assessment", "detail"},
-    "development_plan": {"profile", "years", "seniority", "assessment", "strategy", "detail"},
+    "industry_assessment": {"profile", "keywords", "location", "market_summary", "wef_context", "detail", "language"},
+    "strategic_projection": {"profile", "assessment", "detail", "language"},
+    "development_plan": {"profile", "years", "seniority", "assessment", "strategy", "detail", "language"},
 }
 
 
@@ -17,8 +17,10 @@ def test_prompt_variables(name, variables):
 
 
 def test_chat_system_formats():
-    text = load_prompt_text("chat_system").format(profile="P", assessment="A", follow_up_instructions="F")
-    assert "P" in text and "A" in text
+    text = load_prompt_text("chat_system").format(
+        profile="P", assessment="A", follow_up_instructions="F", language="Deutsch"
+    )
+    assert "P" in text and "A" in text and "Answer in Deutsch" in text
 
 
 def test_prompts_dir_is_found():

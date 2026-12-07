@@ -40,6 +40,10 @@ WEF_REPORT_URLS = [
     "https://www3.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf",
 ]
 
+# Language of the generated assessments and chat answers. The WEF report stays English: search queries are always
+# written in English (prompts/query_translation.md), so questions in any language still find the right passages.
+LANGUAGES = ["English", "Deutsch", "Español", "Français", "Italiano", "Português"]
+
 # Reasoning effort sent to OpenRouter as {"reasoning": {"effort": ...}}; "default" sends nothing.
 REASONING_OPTIONS = ["default", "none", "minimal", "low", "medium", "high"]
 
@@ -67,10 +71,12 @@ class Settings:
     temperature: float = 0.3
     max_tokens: int = 4000
     reasoning_effort: str = "default"
+    language: str = "English"
     parallel: bool = True  # run independent API calls, scraping and downloads concurrently
     max_workers: int = 4
     max_jobs_per_source: int = 15
     rag_query_translation: bool = True
+    rag_hybrid: bool = True  # BM25 keyword search fused with vector search
     rag_top_n: int = 6
     sources: dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_SOURCES))
     wef_report_urls: list[str] = field(default_factory=lambda: list(WEF_REPORT_URLS))

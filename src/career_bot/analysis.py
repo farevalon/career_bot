@@ -33,8 +33,9 @@ class MarketContext:
     wef_docs: list[Document] = field(default_factory=list)
 
 
-def _run(prompt_name: str, llm, detail: str = "Detailed", **variables) -> str:
+def _run(prompt_name: str, llm, detail: str = "Detailed", language: str = "English", **variables) -> str:
     variables["detail"] = DETAIL_LEVELS.get(detail, DETAIL_LEVELS["Detailed"])
+    variables["language"] = language
     return (get_prompt(prompt_name) | llm | StrOutputParser()).invoke(variables)
 
 
@@ -51,7 +52,7 @@ def _wef_passages(keywords: str, profile: CandidateProfile, settings: Settings, 
         )
         docs = retrieve(
             question, kb.get_store(kb.WEF_COLLECTION, settings), llm,
-            translate=settings.rag_query_translation, top_n=settings.rag_top_n,
+            translate=settings.rag_query_translation, top_n=settings.rag_top_n, hybrid=settings.rag_hybrid,
         )
         return docs, ""
     except Exception as exc:
@@ -117,7 +118,7 @@ def run_job_market_step(
         if wef_error:
             ctx.errors["wef"] = wef_error
         on_progress(f"{len(wef_docs)} WEF passages retrieved. Writing the job market analysis…")
-        assessment = assess_industry(ctx, profile, prefs, llm, detail)
+        assessment = assess_industry(ctx, profile, prefs, llm, detail, settings.language)
 
         match_result, match_error = match.result()
         _, index_error = index.result()
@@ -127,11 +128,12 @@ def run_job_market_step(
 
 
 def assess_industry(
-    ctx: MarketContext, profile: CandidateProfile, prefs: CareerPreferences, llm, detail: str = "Detailed"
+    ctx: MarketContext, profile: CandidateProfile, prefs: CareerPreferences, llm, detail: str = "Detailed",
+    language: str = "English",
 ) -> str:
     """Step 2: LLM assessment of the retrieved information."""
     return _run(
-        "industry_assessment", llm, detail,
+        "industry_assessment", llm, detail, language,
         profile=profile_to_text(profile, prefs),
         keywords=ctx.keywords,
         location=ctx.location,
@@ -141,10 +143,11 @@ def assess_industry(
 
 
 def project_strategy(
-    profile: CandidateProfile, prefs: CareerPreferences, assessment: str, llm, detail: str = "Detailed"
+    profile: CandidateProfile, prefs: CareerPreferences, assessment: str, llm, detail: str = "Detailed",
+    language: str = "English",
 ) -> str:
     return _run(
-        "strategic_projection", llm, detail,
+        "strategic_projection", llm, detail, language,
         profile=profile_to_text(profile, prefs),
         assessment=assessment or "Not generated yet; rely on the profile and general WEF trends.",
     )
@@ -152,10 +155,10 @@ def project_strategy(
 
 def build_development_plan(
     profile: CandidateProfile, prefs: CareerPreferences, assessment: str, strategy: str, llm,
-    detail: str = "Detailed",
+    detail: str = "Detailed", language: str = "English",
 ) -> str:
     return _run(
-        "development_plan", llm, detail,
+        "development_plan", llm, detail, language,
         profile=profile_to_text(profile, prefs),
         years=f"{profile.years_of_experience:g}",
         seniority=seniority_level(profile.years_of_experience),

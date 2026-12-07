@@ -19,3 +19,5 @@ Industry assessment:
 {assessment}
 
 Length and depth: {detail}
+
+Write the whole answer, including headings and table headers, in {language}.

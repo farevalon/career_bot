@@ -8,7 +8,7 @@ import streamlit as st
 
 from career_bot import knowledge_base as kb
 from career_bot import session_io, state, usage
-from career_bot.config import EMBEDDING_OPTIONS, MODEL_OPTIONS, REASONING_OPTIONS
+from career_bot.config import EMBEDDING_OPTIONS, LANGUAGES, MODEL_OPTIONS, REASONING_OPTIONS
 from career_bot.ui.common import SOURCE_LABELS, money, select
 
 
@@ -38,6 +38,12 @@ def settings_tab() -> None:
              "Ignored by models without reasoning support. Higher effort means deeper analysis, more tokens and cost.",
     )
 
+    s.language = select(
+        st, "Answer language", LANGUAGES, s.language, accept_new_options=True,
+        help="Language of the assessments and chat answers. Pick one or type another. The WEF report is English; "
+             "searches are translated automatically, so questions in any language work.",
+    )
+
     st.markdown("#### Performance")
     c1, c2 = st.columns(2, vertical_alignment="bottom")
     s.parallel = c1.toggle(
@@ -59,6 +65,11 @@ def settings_tab() -> None:
 
     st.markdown("#### Retrieval")
     s.rag_query_translation = st.toggle("Query translation (multi-query + step-back)", s.rag_query_translation)
+    s.rag_hybrid = st.toggle(
+        "Hybrid search (vectors + BM25 keywords)", s.rag_hybrid,
+        help="Adds keyword (BM25) results to the vector results and fuses both lists by rank. Helps with exact terms "
+             "such as tool names or acronyms.",
+    )
     s.rag_top_n = st.slider("Passages passed to the LLM", 2, 12, s.rag_top_n)
 
     st.markdown("#### Knowledge base")

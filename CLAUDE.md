@@ -56,7 +56,9 @@ happens in two places: `UsageCallbackHandler` (attached to every `ChatOpenAI` in
 covers reasoning tokens too.
 
 **RAG** (`rag.py`, `knowledge_base.py`). Query translation (multi-query + step-back) → all variants embedded in one
-request → Chroma search per variant, optionally restricted by a metadata filter (`where=`) → Reciprocal Rank Fusion. Chroma persists in `data/chroma`, with one collection
+request → per variant a Chroma vector search plus, with `settings.rag_hybrid`, a BM25 keyword search
+(`rag.keyword_index`, cached per collection size), both optionally restricted by a metadata filter (`where=`) →
+Reciprocal Rank Fusion. Chroma persists in `data/chroma`, with one collection
 per embedding model (`collection_name`), so switching embedding models never mixes vector sizes. The WEF store is
 auto-built on first use if empty.
 
@@ -65,6 +67,9 @@ auto-built on first use if empty.
 so update it when adding a variable. The assessment prompts take `{detail}` from `config.DETAIL_LEVELS`.
 `chat_system.md` is filled with `str.format` (not a LangChain template), including `{follow_up_instructions}`;
 `chatbot.split_follow_ups` strips the suggested questions from the answer.
+
+**Languages.** `settings.language` fills `{language}` in the three assessment prompts (passed explicitly through
+`analysis.*`) and `chat_system.md`. `query_translation.md` always writes English queries because the corpus is English.
 
 **Security and validation.** Safety rules live in `prompts/chat_system.md` (scope, prompt injection, personal data);
 input limits in `chatbot.validate_question`, `cv_parser` (`MAX_CV_BYTES`, `MAX_CV_CHARS`) and `tools.MAX_TOOL_INPUT`.
