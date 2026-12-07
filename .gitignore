@@ -37,7 +37,8 @@ htmlcov/
 
 # Editor and operating-system files
 .idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 .DS_Store
 Thumbs.db
 desktop.ini

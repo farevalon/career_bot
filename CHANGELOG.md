@@ -38,6 +38,10 @@ models; no app session was run on this branch.
   API reference generated from docstrings (Read the Docs config); a user guide for non-coders in `pages/` with a
   GitHub Pages workflow.
 - `scripts/openrouter_usage.py`: OpenRouter tokens and cost per PR for this changelog.
+- `docs/requirements.md` mirrors the project brief section by section (task description, core requirements,
+  optional tasks by level, evaluation criteria, bonus) with status and code locations.
+- `.vscode/extensions.json` with the recommended VS Code extensions (the brief's intended editor); `.gitignore`
+  keeps the rest of `.vscode/` local.
 - `CONTRIBUTING.md` with the contributor rules, MIT `LICENSE`, PR template with the pre-PR checklist, ruff and pytest configuration in `pyproject.toml`.
 
 #### Changed
