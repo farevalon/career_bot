@@ -18,6 +18,10 @@ and are not included.
 models; no app session was run on this branch.
 
 #### Added
+- UI quick wins: a progress strip of badges (Profile → Assessment → Chat), tab icons, a missing-API-key banner,
+  clickable starter questions in the empty chat, Markdown downloads on all three assessment tabs, Settings grouped
+  into collapsible sections, a sidebar with API-key status and cost per feature, and a theme in
+  `.streamlit/config.toml`.
 - Hybrid search (optional task, hard): BM25 keyword ranking (`rag.BM25`) runs next to vector search for every query
   variant and both are fused by RRF; the index is cached per collection size; on by default, toggle in Settings →
   Retrieval, saved with sessions.

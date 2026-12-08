@@ -35,7 +35,9 @@ cv_parser, market_data, session_io), `retrieval/` (knowledge_base, rag), `assess
 the tab functions). New modules go into the matching subpackage; no generic `modules/` or `utils/` folder.
 
 **Flow.** `main.py` renders `ui.assessment_panel()` (the single "Generate assessment" button) *above* the tabs, then
-the tabs, then `ui.sidebar()` last. Order matters: results produced by the button in a run appear in the tabs in
+the tabs, then `ui.sidebar()` last. The theme is in `.streamlit/config.toml`. Tab labels are static
+(a changing label resets the selected tab); progress is shown by `common.progress_strip()`. Settings sections are
+expanders, so don't nest another expander inside them. Order matters: results produced by the button in a run appear in the tabs in
 that same run, and the sidebar's cost totals include calls made during that run. The button is enabled only once
 `st.session_state.profile` exists (set by "Extract profile from CV").
 

@@ -11,16 +11,24 @@ from career_bot.ui.common import money
 def sidebar() -> None:
     tracker: usage.UsageTracker = st.session_state.usage
     with st.sidebar:
+        if st.session_state.settings.openrouter_api_key:
+            st.badge("API key set", icon=":material/key:", color="green")
+        else:
+            st.badge("API key missing", icon=":material/key_off:", color="red")
         st.markdown("### :material/payments: Cost tracker")
         c1, c2 = st.columns(2)
         c1.metric("Cost", money(tracker.total_cost))
         c2.metric("Calls", tracker.calls)
         st.caption(f"{tracker.total_tokens:,} tokens · model `{st.session_state.settings.model}`")
-        lines = [
-            f"{r.timestamp[11:]} {r.feature[:16]:<16} {r.total_tokens:>6} tok {money(r.cost)}"
-            for r in reversed(tracker.records[-50:])
-        ]
-        st.code("\n".join(lines) or "No API calls yet.", language="text", height=240)
+        if tracker.calls:
+            st.dataframe(
+                [{"Feature": f["feature"], "Calls": f["calls"], "Cost": money(f["cost"])}
+                 for f in tracker.by_feature()],
+                hide_index=True,
+            )
+            st.caption("Per-call log: Settings → Usage and cost.")
+        else:
+            st.caption("No API calls yet.")
 
         st.markdown("### :material/save: Session")
         st.caption("Saves profile, analyses, match scores, chat and costs to sessions/ (contains personal data).")

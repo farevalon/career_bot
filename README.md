@@ -63,6 +63,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 ```text
 main.py                         # Streamlit entry point (uv run streamlit run main.py)
+.streamlit/config.toml          # Streamlit theme (accent colour, font)
 src/career_bot/                 # the package, grouped by concern (one subpackage per area)
 ├── core/                       # infrastructure used everywhere
 │   ├── config.py               #   Settings (env + Settings tab), model and language lists, detail levels

@@ -8,7 +8,7 @@ from career_bot.core import usage
 from career_bot.core.config import TARGET_ROLES
 from career_bot.data.cv_parser import extract_text, parse_profile
 from career_bot.data.models import seniority_level
-from career_bot.ui.common import SOURCE_LABELS, chips, llm_or_warn, require_profile, select
+from career_bot.ui.common import SOURCE_LABELS, chips, download_markdown, llm_or_warn, require_profile, select
 from career_bot.ui.match_view import match_section
 
 CV_KEY = "cv_file"  # key of the CV uploader in the User information tab
@@ -88,6 +88,7 @@ def job_market_analysis_tab() -> None:
 
     if st.session_state.assessment:
         st.markdown(st.session_state.assessment)
+        download_markdown("Download analysis (Markdown)", st.session_state.assessment, "job_market_analysis.md")
 
     if ctx:
         match_section()
@@ -110,6 +111,7 @@ def strategic_development_tab() -> None:
         return
     if st.session_state.strategy:
         st.markdown(st.session_state.strategy)
+        download_markdown("Download projection (Markdown)", st.session_state.strategy, "strategic_development.md")
     else:
         st.info("Click **Generate assessment** at the top. The projection builds on the job market analysis.")
 
@@ -125,7 +127,7 @@ def personal_development_tab() -> None:
     )
     if st.session_state.plan:
         st.markdown(st.session_state.plan)
-        st.download_button("Download plan (Markdown)", st.session_state.plan, "development_plan.md", "text/markdown")
+        download_markdown("Download plan (Markdown)", st.session_state.plan, "development_plan.md")
     else:
         st.info("Click **Generate assessment** at the top. The plan builds on the job market analysis and the "
                 "strategic projection.")

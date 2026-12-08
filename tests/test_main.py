@@ -36,7 +36,8 @@ def button(at: AppTest, label: str):
 def test_app_renders_all_tabs_without_errors():
     at = app()
     assert not at.exception
-    assert [t.label for t in at.tabs] == [
+    labels = [t.label.split(": ", 1)[-1] for t in at.tabs]  # labels start with a :material/...: icon
+    assert labels == [
         "User information", "Job market analysis", "Strategic development", "Personal development",
         "Career chat", "Settings",
     ]
@@ -74,6 +75,21 @@ def test_chat_shows_error_when_api_key_missing():
     at.chat_input[0].set_value("Hello").run()
     assert any("OPENROUTER_API_KEY" in e.value for e in at.error)
     assert at.session_state.chat_history == []
+    assert any("OPENROUTER_API_KEY" in w.value for w in at.warning)  # banner under the title
+
+
+def test_no_key_banner_and_starter_questions_when_key_set():
+    at = app()
+    assert not any("OPENROUTER_API_KEY" in w.value for w in at.warning)
+    assert "Which skills will matter most for my role by 2030?" in at.pills[0].options
+
+
+def test_progress_strip_and_markdown_downloads():
+    at = app(profile=CandidateProfile(), assessment="## A", strategy="## S", plan="## P")
+    assert not at.exception
+    assert any("green-badge[✓ 2 Assessment]" in m.value for m in at.markdown)
+    labels = {b.label for b in at.get("download_button")}
+    assert {"Download analysis (Markdown)", "Download projection (Markdown)", "Download plan (Markdown)"} <= labels
 
 
 def test_generate_assessment_fills_all_three_tabs(monkeypatch):

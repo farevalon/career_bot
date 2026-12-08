@@ -5,7 +5,7 @@ import streamlit as st
 
 from career_bot.assessment import analysis
 from career_bot.core import usage
-from career_bot.ui.common import detail_level, llm_or_warn
+from career_bot.ui.common import detail_level, llm_or_warn, progress_strip
 
 
 def assessment_panel() -> None:
@@ -19,8 +19,7 @@ def assessment_panel() -> None:
             help="Runs the job market analysis, the strategic development projection and the personal "
                  "development plan, in that order.",
         )
-    if not ready:
-        st.caption("Upload your CV and extract your profile in the User information tab to enable the assessment.")
+    progress_strip()
     if clicked:
         _run_all_assessments(detail)
 

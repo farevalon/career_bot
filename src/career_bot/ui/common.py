@@ -53,3 +53,15 @@ def detail_level(container) -> str:
 
 def money(value: float) -> str:
     return f"${value:.4f}" if value < 1 else f"${value:,.2f}"
+
+
+def progress_strip() -> None:
+    """One line of badges: green for finished steps, gray for the ones still to do."""
+    ss = st.session_state
+    steps = {"1 Profile": ss.profile is not None, "2 Assessment": bool(ss.plan), "3 Chat": bool(ss.chat_history)}
+    st.markdown(" → ".join(f":{'green' if done else 'gray'}-badge[{'✓ ' if done else ''}{name}]"
+                           for name, done in steps.items()))
+
+
+def download_markdown(label: str, text: str, filename: str) -> None:
+    st.download_button(label, text, filename, "text/markdown", icon=":material/download:")

@@ -18,9 +18,25 @@ def settings_tab() -> None:
     st.subheader("Settings")
     s = st.session_state.settings
 
-    st.markdown("#### Model")
-    if not s.openrouter_api_key:
-        st.error("OPENROUTER_API_KEY is missing. Add it to the .env file in the project root and restart the app.")
+    with st.expander("Model", icon=":material/smart_toy:", expanded=True):
+        _model_section(s)
+    with st.expander("Performance", icon=":material/speed:"):
+        _performance_section(s)
+    with st.expander("Data sources", icon=":material/database:"):
+        for key, label in SOURCE_LABELS.items():
+            s.sources[key] = st.checkbox(label, s.sources.get(key, True), key=f"src_{key}")
+        s.max_jobs_per_source = st.slider("Postings per source", 5, 50, s.max_jobs_per_source, 5)
+    with st.expander("Retrieval", icon=":material/manage_search:"):
+        _retrieval_section(s)
+    with st.expander("Knowledge base", icon=":material/library_books:"):
+        _knowledge_base_section(s)
+    with st.expander("Usage and cost", icon=":material/payments:"):
+        _usage_settings_section()
+    with st.expander("Session", icon=":material/save:"):
+        _session_section(s)
+
+
+def _model_section(s) -> None:
     c1, c2 = st.columns(2)
     s.model = select(c1, "Chat model", MODEL_OPTIONS, s.model)
     s.embedding_model = select(
@@ -46,7 +62,8 @@ def settings_tab() -> None:
              "searches are translated automatically, so questions in any language work.",
     )
 
-    st.markdown("#### Performance")
+
+def _performance_section(s) -> None:
     c1, c2 = st.columns(2, vertical_alignment="bottom")
     s.parallel = c1.toggle(
         "Run independent operations in parallel", s.parallel,
@@ -60,12 +77,8 @@ def settings_tab() -> None:
              "rate limits.",
     )
 
-    st.markdown("#### Data sources")
-    for key, label in SOURCE_LABELS.items():
-        s.sources[key] = st.checkbox(label, s.sources.get(key, True), key=f"src_{key}")
-    s.max_jobs_per_source = st.slider("Postings per source", 5, 50, s.max_jobs_per_source, 5)
 
-    st.markdown("#### Retrieval")
+def _retrieval_section(s) -> None:
     s.rag_query_translation = st.toggle("Query translation (multi-query + step-back)", s.rag_query_translation)
     s.rag_hybrid = st.toggle(
         "Hybrid search (vectors + BM25 keywords)", s.rag_hybrid,
@@ -74,7 +87,8 @@ def settings_tab() -> None:
     )
     s.rag_top_n = st.slider("Passages passed to the LLM", 2, 12, s.rag_top_n)
 
-    st.markdown("#### Knowledge base")
+
+def _knowledge_base_section(s) -> None:
     c1, c2 = st.columns(2)
     c1.metric("WEF chunks", kb.collection_size(kb.WEF_COLLECTION, s))
     c2.metric("Indexed postings", kb.collection_size(kb.JOBS_COLLECTION, s))
@@ -88,9 +102,8 @@ def settings_tab() -> None:
             except Exception as exc:
                 st.error(f"Ingestion failed: {exc}")
 
-    _usage_settings_section()
 
-    st.markdown("#### Session")
+def _session_section(s) -> None:
     st.caption("Save the session from the sidebar. Load a saved session (.json) here to continue where you left off.")
     uploaded = st.file_uploader("Load a saved session", type=["json"], key="session_upload")
     c1, c2 = st.columns(2)
@@ -112,7 +125,6 @@ def settings_tab() -> None:
 
 def _usage_settings_section() -> None:
     tracker: usage.UsageTracker = st.session_state.usage
-    st.markdown("#### Usage and cost")
     c1, c2, c3 = st.columns(3)
     c1.metric("Total cost", money(tracker.total_cost))
     c2.metric("Total tokens", f"{tracker.total_tokens:,}")
@@ -132,7 +144,7 @@ def _usage_settings_section() -> None:
         alt="Token usage and cost per app feature.",
     )
     calls = pd.DataFrame(tracker.to_dicts()).iloc[::-1]
-    with st.expander(f"Per-call log ({tracker.calls})"):
+    if st.toggle(f"Show per-call log ({tracker.calls})", key="show_call_log"):
         st.dataframe(
             calls,
             hide_index=True,

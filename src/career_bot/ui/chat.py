@@ -7,6 +7,12 @@ from career_bot.chat import chatbot
 from career_bot.core import usage
 from career_bot.ui.common import llm_or_warn
 
+STARTER_QUESTIONS = [
+    "Which skills will matter most for my role by 2030?",
+    "What am I missing for my target role?",
+    "Find current job openings for my target role.",
+]
+
 
 def career_chat_tab() -> None:
     st.subheader("Career consultant chat")
@@ -23,7 +29,7 @@ def career_chat_tab() -> None:
     box = st.container(height=420 if len(history) > 2 else "content", border=True)
     with box:
         if not history:
-            st.markdown("Ask something like *Which skills will matter most for my role by 2030?*")
+            st.caption("Ask anything about your career, or pick a question below.")
         for msg in history:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
@@ -35,8 +41,10 @@ def career_chat_tab() -> None:
 
     follow_ups = history[-1].get("follow_ups", []) if history and history[-1]["role"] == "assistant" else []
     picked = None
-    if suggest and follow_ups:
-        picked = st.pills("Suggested follow-up questions", follow_ups, key=f"follow_up_{len(history)}")
+    options = follow_ups if suggest else []
+    if options or not history:
+        label = "Suggested follow-up questions" if history else "Try one of these"
+        picked = st.pills(label, options or STARTER_QUESTIONS, key=f"follow_up_{len(history)}")
     question = st.chat_input(
         "Ask about careers, skills or the job market…", max_chars=chatbot.MAX_QUESTION_CHARS
     ) or picked
