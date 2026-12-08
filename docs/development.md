@@ -32,7 +32,7 @@ The LLM is replaced by LangChain fake models; the vector store, job sites and em
 |---|---|
 | `lint` | `pre-commit run --all-files` without pytest (file checks, ruff, `uv.lock` check) |
 | `test (ubuntu-latest)`, `test (windows-latest)` | `uv run python -m pytest` on both systems |
-| `docs` | `mkdocs build --strict`, the same build as Read the Docs |
+| `docs` | `mkdocs build --strict`, the same build GitHub Pages publishes |
 
 The job names are part of the ruleset: renaming a job blocks merging until the ruleset is updated as well.
 
@@ -69,6 +69,7 @@ so GitHub lists Claude as a co-author; PR descriptions end with "🤖 Generated 
 
 ## Documentation
 
-- Developer docs (this site): `docs/` + `mkdocs.yml`, built by Read the Docs (`.readthedocs.yaml`). API pages are
-  generated from docstrings, so documenting a function in code updates the reference.
-- User guide for non-coders: `pages/index.html`, published by `.github/workflows/pages.yml` to GitHub Pages.
+- One site for everyone: `docs/` + `mkdocs.yml` (readthedocs theme), published to GitHub Pages by
+  `.github/workflows/pages.yml` on every push to `main` that touches the docs or `src/`. API pages are generated
+  from docstrings, so documenting a function in code updates the reference.
+- The user guide for non-coders is a page of that site: `docs/user-guide.md`.

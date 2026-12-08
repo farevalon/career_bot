@@ -41,7 +41,7 @@ uv run --no-project --with-requirements docs/requirements.txt mkdocs build --str
   3. `README.md`: setup, usage, structure
   4. `CHANGELOG.md`: a section for the PR with the changes and the OpenRouter usage line from
      `uv run python scripts/openrouter_usage.py`
-- Update `docs/` (developers) and `pages/` (users) when behaviour changes; update `docs/requirements.md` when a
+- Update `docs/` when behaviour changes (`docs/user-guide.md` for users); update `docs/requirements.md` when a
   requirement or optional task changes status.
 - The PR template repeats this checklist.
 

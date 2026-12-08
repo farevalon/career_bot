@@ -1,5 +1,6 @@
-site_name: Career Consultant Bot — developer docs
-site_description: Architecture, setup, usage and API reference of the Career Consultant Bot.
+site_name: Career Consultant Bot
+site_description: User guide, setup, architecture and API reference of the Career Consultant Bot.
+site_url: https://farevalon.github.io/career_bot/
 repo_url: https://github.com/farevalon/career_bot
 edit_uri: edit/main/docs/
 copyright: MIT License
@@ -18,6 +19,7 @@ extra_javascript:
 
 nav:
   - Overview: index.md
+  - User guide (no coding needed): user-guide.md
   - Setup: setup.md
   - Using the app: usage.md
   - Architecture: architecture.md
@@ -34,6 +36,7 @@ nav:
 
 markdown_extensions:
   - admonition
+  - def_list
   - tables
   - toc: {permalink: true}
   - pymdownx.highlight:

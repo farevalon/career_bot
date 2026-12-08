@@ -99,12 +99,13 @@ Arbeitsagentur is a public REST API. Each source fails independently into an `er
 
 ## Documentation
 
-- `docs/` + `mkdocs.yml`: developer docs for Read the Docs (`.readthedocs.yaml`). API pages come from docstrings via
-  mkdocstrings, so new public functions need docstrings. Theme: MkDocs' built-in `readthedocs`; keep `mkdocs<2`
-  (2.0 drops the plugin system). `docs/requirements.md` maps the project requirements,
+- `docs/` + `mkdocs.yml`: one documentation site (user guide, developer docs, API reference), MkDocs' built-in
+  `readthedocs` theme, published to GitHub Pages by `.github/workflows/pages.yml` (no Read the Docs). API pages come
+  from docstrings via mkdocstrings, so new public functions need docstrings. Keep `mkdocs<2` (2.0 drops the plugin
+  system). `docs/requirements.md` maps the project requirements,
   evaluation criteria and optional tasks to the code: update it when one of them changes.
-- `pages/index.html`: user guide for non-coders, deployed by `.github/workflows/pages.yml` to GitHub Pages. Update it
-  when user-visible behaviour changes.
+- `docs/user-guide.md`: the detailed guide for non-coders; the README's "For non-developers" section is its short
+  version. Update both when user-visible behaviour changes.
 
 ## Pull requests and commits
 

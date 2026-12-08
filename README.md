@@ -10,10 +10,25 @@ embedding calls go through OpenRouter.
 
 | Documentation | |
 |---|---|
-| User guide (non-coders) | GitHub Pages, published from [`pages/`](pages/index.html) |
-| Developer docs and API reference | Read the Docs, built from [`docs/`](docs/index.md) |
+| User guide (non-coders) | <https://farevalon.github.io/career_bot/user-guide/> (source: [`docs/user-guide.md`](docs/user-guide.md)) |
+| Developer docs and API reference | <https://farevalon.github.io/career_bot/> (MkDocs, built from [`docs/`](docs/index.md)) |
 | Requirements, evaluation criteria and optional tasks → code | [`docs/requirements.md`](docs/requirements.md) |
 | Changes, tokens and OpenRouter cost per PR | [CHANGELOG.md](CHANGELOG.md) |
+
+## For non-developers (short version)
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and download this project (green **Code**
+   button → **Download ZIP**, then unzip).
+2. Get an API key at [openrouter.ai/keys](https://openrouter.ai/keys) and add a few dollars of credit.
+3. Copy `.env.example` to `.env` and paste the key after `OPENROUTER_API_KEY=`.
+4. In a terminal in the project folder, run `uv sync`, then `uv run streamlit run main.py`. The app opens in your
+   browser.
+5. Upload your CV, click **Extract profile from CV**, then **Generate assessment**, and ask questions in **Career
+   chat**.
+
+Your CV stays on your computer, apart from the text sent to the AI model. A full assessment costs a few cents.
+The **[step-by-step user guide](https://farevalon.github.io/career_bot/user-guide/)** covers each screen, privacy,
+costs and common errors.
 
 ## Quick start
 
@@ -91,8 +106,7 @@ src/career_bot/                 # the package, grouped by concern (one subpackag
 prompts/                        # prompt templates (Markdown)
 scripts/                        # ingest_wef.py, fetch_jobs.py, openrouter_usage.py
 tests/                          # pytest, no network or API key needed
-docs/  mkdocs.yml               # developer docs (Read the Docs)
-pages/                          # user guide (GitHub Pages)
+docs/  mkdocs.yml               # documentation site on GitHub Pages: user guide, developer docs, API reference
 ```
 
 ## Development

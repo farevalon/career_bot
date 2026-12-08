@@ -16,7 +16,7 @@ A Streamlit app that gives career advice grounded in the **World Economic Forum 
 
 | Audience | Where to go |
 |---|---|
-| Users (no coding) | The user guide on GitHub Pages (published from `pages/`) |
+| Users (no coding) | [User guide](user-guide.md) |
 | Developers | This site: [Setup](setup.md), [Architecture](architecture.md), [API reference](reference/chat.md) |
 | Reviewers | [Requirements map](requirements.md): every requirement, evaluation criterion and optional task, with the code that implements it |
 
@@ -51,6 +51,5 @@ src/career_bot/                 # the package, grouped by concern (one subpackag
 prompts/                        # prompt templates (Markdown)
 scripts/                        # ingest_wef.py, fetch_jobs.py, openrouter_usage.py
 tests/                          # pytest, no network or API key needed
-docs/  mkdocs.yml               # this documentation (MkDocs, Read the Docs)
-pages/                          # user guide (GitHub Pages)
+docs/  mkdocs.yml               # this site (MkDocs, readthedocs theme, published on GitHub Pages)
 ```

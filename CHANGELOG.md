@@ -20,8 +20,9 @@ models; no app session was run on this branch.
 #### Added
 - CI split into the jobs the `protect-main` ruleset requires: `lint`, `test (ubuntu-latest)`,
   `test (windows-latest)` and `docs` (tests now also run on Windows).
-- Developer docs use the Read the Docs theme (MkDocs' built-in `readthedocs`); `mkdocs<2` pinned because MkDocs 2.0
-  drops the plugin system mkdocstrings needs. GitHub Pages enabled for the user guide (source: GitHub Actions).
+- One documentation site on GitHub Pages (<https://farevalon.github.io/career_bot/>) in the Read the Docs style
+  (MkDocs' built-in `readthedocs` theme): user guide, developer docs and API reference. `mkdocs<2` pinned because
+  MkDocs 2.0 drops the plugin system mkdocstrings needs.
 - UI quick wins: a progress strip of badges (Profile → Assessment → Chat), tab icons, a missing-API-key banner,
   clickable starter questions in the empty chat, Markdown downloads on all three assessment tabs, Settings grouped
   into collapsible sections, a sidebar with API-key status and cost per feature, and a theme in
@@ -42,9 +43,10 @@ models; no app session was run on this branch.
   usage script, hybrid search, languages): 55 → 92 tests, coverage 57% → 89%.
 - Pre-commit hooks (file checks, ruff, `uv.lock` check, pytest) and a GitHub Actions CI that runs the same hooks
   and a strict docs build.
-- Documentation: MkDocs developer docs with architecture, setup, usage, development guide, requirements map and
-  API reference generated from docstrings (Read the Docs config); a user guide for non-coders in `pages/` with a
-  GitHub Pages workflow.
+- Documentation: a short non-developer section in the README; one MkDocs site with the detailed user guide
+  (`docs/user-guide.md`), architecture, setup,
+  usage, development guide, requirements map and API reference generated from docstrings, published to GitHub
+  Pages by `.github/workflows/pages.yml` (no Read the Docs, so one host and one build).
 - `scripts/openrouter_usage.py`: OpenRouter tokens and cost per PR for this changelog.
 - `docs/requirements.md` mirrors the project brief section by section (task description, core requirements,
   optional tasks by level, evaluation criteria, bonus) with status and code locations.
