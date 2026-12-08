@@ -62,3 +62,6 @@ _site/
 # Downloaded reports and the Chroma vector store (rebuilt locally)
 vector_store/
 data/
+
+# Alternative TypeScript/Next.js port, kept as a separate repository
+.temp/
