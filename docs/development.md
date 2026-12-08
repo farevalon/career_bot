@@ -25,8 +25,19 @@ The LLM is replaced by LangChain fake models; the vector store, job sites and em
 ## Pre-commit and CI
 
 `.pre-commit-config.yaml` runs file checks, `ruff check --fix`, the `uv.lock` check and pytest. Install once with
-`uv run pre-commit install`. GitHub Actions (`.github/workflows/ci.yml`) runs the same config with
-`pre-commit run --all-files` and also builds these docs with `mkdocs build --strict`, so local and CI results match.
+`uv run pre-commit install`. GitHub Actions (`.github/workflows/ci.yml`) runs the same checks in the four jobs the
+`protect-main` ruleset requires before merging:
+
+| Job | What it runs |
+|---|---|
+| `lint` | `pre-commit run --all-files` without pytest (file checks, ruff, `uv.lock` check) |
+| `test (ubuntu-latest)`, `test (windows-latest)` | `uv run python -m pytest` on both systems |
+| `docs` | `mkdocs build --strict`, the same build as Read the Docs |
+
+The job names are part of the ruleset: renaming a job blocks merging until the ruleset is updated as well.
+
+The docs use MkDocs' built-in `readthedocs` theme and stay on MkDocs 1.x (`mkdocs<2` in `docs/requirements.txt`):
+MkDocs 2.0 drops the plugin system that mkdocstrings needs.
 
 ## Pull requests
 

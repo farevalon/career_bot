@@ -100,7 +100,8 @@ Arbeitsagentur is a public REST API. Each source fails independently into an `er
 ## Documentation
 
 - `docs/` + `mkdocs.yml`: developer docs for Read the Docs (`.readthedocs.yaml`). API pages come from docstrings via
-  mkdocstrings, so new public functions need docstrings. `docs/requirements.md` maps the project requirements,
+  mkdocstrings, so new public functions need docstrings. Theme: MkDocs' built-in `readthedocs`; keep `mkdocs<2`
+  (2.0 drops the plugin system). `docs/requirements.md` maps the project requirements,
   evaluation criteria and optional tasks to the code: update it when one of them changes.
 - `pages/index.html`: user guide for non-coders, deployed by `.github/workflows/pages.yml` to GitHub Pages. Update it
   when user-visible behaviour changes.
@@ -113,7 +114,9 @@ Full contributor rules: `CONTRIBUTING.md`. In short:
 - Before opening a PR, update `.gitignore`, `CLAUDE.md`, `README.md` and `CHANGELOG.md`. The CHANGELOG gets one
   section per PR with the changes and the OpenRouter usage line from `scripts/openrouter_usage.py`. The checklist is
   in `.github/pull_request_template.md`.
-- `uv run pre-commit run --all-files` must pass; CI (`.github/workflows/ci.yml`) runs the same hooks.
+- `uv run pre-commit run --all-files` must pass. CI (`.github/workflows/ci.yml`) runs the same hooks as the jobs the
+  `protect-main` ruleset requires: `lint`, `test (ubuntu-latest)`, `test (windows-latest)`, `docs`. Don't rename
+  them without updating the ruleset.
 - Commits made from the Claude Code CLI end with `Co-Authored-By: Claude <noreply@anthropic.com>`, so Claude is listed
   as a contributor.
 - Work on a feature branch; never commit to `main` directly.

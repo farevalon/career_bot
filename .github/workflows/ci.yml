@@ -1,4 +1,6 @@
-# Mirror of the local pre-commit hooks: the same .pre-commit-config.yaml runs here on every push and pull request.
+# Mirror of the local pre-commit hooks, split into the jobs the "protect-main" ruleset requires:
+#   lint, test (ubuntu-latest), test (windows-latest), docs
+# Job names are part of the ruleset: renaming a job here blocks merging until the ruleset is updated too.
 name: CI
 
 on:
@@ -7,7 +9,7 @@ on:
   pull_request:
 
 jobs:
-  pre-commit:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -16,8 +18,26 @@ jobs:
           enable-cache: true
       - name: Install Python and dependencies (from uv.lock)
         run: uv sync --locked
-      - name: Run the pre-commit hooks (ruff, uv.lock check, pytest, file checks)
+      - name: Run the pre-commit hooks except pytest (ruff, uv.lock check, file checks)
         run: uv run pre-commit run --all-files --show-diff-on-failure
+        env:
+          SKIP: pytest  # runs in the test job, on Ubuntu and Windows
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Install Python and dependencies (from uv.lock)
+        run: uv sync --locked
+      - name: Run the tests (no network or API key needed)
+        run: uv run python -m pytest
 
   docs:
     runs-on: ubuntu-latest

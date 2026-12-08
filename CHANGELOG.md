@@ -18,6 +18,10 @@ and are not included.
 models; no app session was run on this branch.
 
 #### Added
+- CI split into the jobs the `protect-main` ruleset requires: `lint`, `test (ubuntu-latest)`,
+  `test (windows-latest)` and `docs` (tests now also run on Windows).
+- Developer docs use the Read the Docs theme (MkDocs' built-in `readthedocs`); `mkdocs<2` pinned because MkDocs 2.0
+  drops the plugin system mkdocstrings needs. GitHub Pages enabled for the user guide (source: GitHub Actions).
 - UI quick wins: a progress strip of badges (Profile → Assessment → Chat), tab icons, a missing-API-key banner,
   clickable starter questions in the empty chat, Markdown downloads on all three assessment tabs, Settings grouped
   into collapsible sections, a sidebar with API-key status and cost per feature, and a theme in

@@ -1,4 +1,6 @@
 # Documentation build (Read the Docs, CI and local): uv run --no-project --with-requirements docs/requirements.txt mkdocs serve
-mkdocs>=1.6
-mkdocs-material>=9.6
+# mkdocs<2: MkDocs 2.0 drops the plugin system this site relies on (mkdocstrings); the "NO_MKDOCS_2_WARNING"
+# notice in builds refers to it. Stay on 1.x until the docs are migrated.
+mkdocs>=1.6,<2
+pymdown-extensions>=10.14
 mkdocstrings[python]>=0.30

@@ -5,13 +5,16 @@ edit_uri: edit/main/docs/
 copyright: MIT License
 
 theme:
-  name: material
-  features: [navigation.sections, navigation.top, content.code.copy, search.suggest]
-  palette:
-    - scheme: default
-      toggle: {icon: material/weather-night, name: Dark mode}
-    - scheme: slate
-      toggle: {icon: material/weather-sunny, name: Light mode}
+  name: readthedocs   # the classic Read the Docs layout (built into MkDocs)
+  highlightjs: true
+  hljs_languages: [yaml, toml, bash]
+  navigation_depth: 3
+  collapse_navigation: false
+  sticky_navigation: true
+
+extra_javascript:
+  - https://unpkg.com/mermaid@11/dist/mermaid.min.js
+  - js/mermaid-init.js
 
 nav:
   - Overview: index.md
@@ -33,7 +36,8 @@ markdown_extensions:
   - admonition
   - tables
   - toc: {permalink: true}
-  - pymdownx.highlight
+  - pymdownx.highlight:
+      use_pygments: false   # the theme highlights code with highlight.js
   - pymdownx.snippets:
       base_path: [.]
       check_paths: true
@@ -41,7 +45,7 @@ markdown_extensions:
       custom_fences:
         - name: mermaid
           class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
+          format: !!python/name:pymdownx.superfences.fence_div_format
 
 plugins:
   - search
