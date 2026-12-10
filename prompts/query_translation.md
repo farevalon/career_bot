@@ -5,6 +5,7 @@ Given a user question, write {n} alternative search queries:
 - at least one more specific query,
 - exactly one broader "step-back" query about the underlying general trend.
 
+Write every query in English (the language of the reports), whatever the language of the question.
 Output one query per line. No numbering, no explanations.
 ---HUMAN---
 Question: {question}

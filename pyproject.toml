@@ -1,8 +1,10 @@
 [project]
 name = "career-bot"
 version = "0.1.0"
-description = "Add your description here"
+description = "Career consultant chatbot: advanced RAG over WEF reports, live job data and tool calling"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "fernando", email = "Fernando.ArevaloNavas@ruhr-uni-bochum.de" }
 ]
@@ -24,14 +26,28 @@ dependencies = [
     "streamlit>=1.67.0",
 ]
 
-[project.scripts]
-career-bot = "career_bot:main"
-
 [build-system]
 requires = ["uv_build>=0.13.3,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = ["data", "sessions", "site"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, ruff-specific. Broad `except Exception` is allowed on purpose:
+# UI handlers and side tasks turn any failure into a message instead of crashing the app.
+select = ["E", "W", "F", "I", "UP", "B", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

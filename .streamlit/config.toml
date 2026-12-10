@@ -1,0 +1,6 @@
+# Streamlit theme. Works in light and dark mode (users switch in the app menu).
+[theme]
+primaryColor = "#2563eb"
+font = "sans-serif"
+baseRadius = "medium"
+showSidebarBorder = true

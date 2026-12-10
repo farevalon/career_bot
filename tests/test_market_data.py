@@ -1,5 +1,5 @@
-from career_bot.modules import market_data
-from career_bot.modules.market_data import JobPosting, fetch_job_market, summarize_postings, summary_to_text
+from career_bot.data import market_data
+from career_bot.data.market_data import JobPosting, fetch_job_market, summarize_postings, summary_to_text
 
 JOBS = [
     JobPosting("Data Scientist", "Acme", "Berlin", "LinkedIn", description="Python and SQL"),

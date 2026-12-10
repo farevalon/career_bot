@@ -6,13 +6,13 @@ from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
 
-from career_bot.modules import usage
-from career_bot.modules.chatbot import BotContext, chat
-from career_bot.modules.config import Settings
-from career_bot.modules.knowledge_base import OpenRouterEmbeddings
-from career_bot.modules.models import CandidateProfile, CareerPreferences
-from career_bot.modules.parallel import run_parallel
-from career_bot.modules.rag import retrieve
+from career_bot.chat.chatbot import BotContext, chat
+from career_bot.core import usage
+from career_bot.core.config import Settings
+from career_bot.core.parallel import run_parallel
+from career_bot.data.models import CandidateProfile, CareerPreferences
+from career_bot.retrieval.knowledge_base import OpenRouterEmbeddings
+from career_bot.retrieval.rag import retrieve
 
 
 def test_settings_workers():
@@ -73,7 +73,7 @@ def test_retrieve_embeds_all_queries_in_one_call():
             self.embeddings = SimpleNamespace(embed_documents=lambda qs: self.batches.append(qs) or [[1.0]] * len(qs))
             self.batches = []
 
-        def similarity_search_by_vector(self, vector, k):
+        def similarity_search_by_vector(self, vector, k, filter=None):
             return [Document(page_content="hit")]
 
     from langchain_core.language_models.fake_chat_models import FakeListChatModel

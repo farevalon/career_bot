@@ -5,15 +5,15 @@ from langchain_core.language_models.fake_chat_models import FakeMessagesListChat
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from career_bot.modules import usage
-from career_bot.modules.analysis import MarketContext
-from career_bot.modules.chatbot import BotContext, chat, split_follow_ups
-from career_bot.modules.config import Settings
-from career_bot.modules.llm import request_extras
-from career_bot.modules.market_data import JobPosting
-from career_bot.modules.matching import cosine, match_profile_to_postings, radar_max
-from career_bot.modules.models import CandidateProfile, CareerPreferences
-from career_bot.modules import session_io
+from career_bot.assessment.analysis import MarketContext
+from career_bot.assessment.matching import cosine, match_profile_to_postings, radar_max
+from career_bot.chat.chatbot import BotContext, chat, split_follow_ups
+from career_bot.core import usage
+from career_bot.core.config import Settings
+from career_bot.core.llm import request_extras
+from career_bot.data import session_io
+from career_bot.data.market_data import JobPosting
+from career_bot.data.models import CandidateProfile, CareerPreferences
 
 
 # ---------- usage tracking ----------
@@ -32,7 +32,8 @@ def test_records_reported_cost_and_reasoning(tracker):
             "completion_tokens_details": {"reasoning_tokens": 20},
         })
     r = tracker.records[0]
-    assert (r.feature, r.total_tokens, r.reasoning_tokens, r.cost, r.cost_source) == ("Career chat", 150, 20, 0.002, "openrouter")
+    assert (r.feature, r.total_tokens, r.reasoning_tokens) == ("Career chat", 150, 20)
+    assert (r.cost, r.cost_source) == (0.002, "openrouter")
 
 
 def test_estimates_cost_from_price_list(tracker, monkeypatch):
@@ -61,7 +62,9 @@ def test_request_extras_reasoning():
 
 # ---------- follow-up questions ----------
 def test_split_follow_ups_variants():
-    answer, qs = split_follow_ups("Learn Spark.\n\n**Follow-up questions:**\n- How long?\n- Which course?\n- Is it worth it?")
+    answer, qs = split_follow_ups(
+        "Learn Spark.\n\n**Follow-up questions:**\n- How long?\n- Which course?\n- Is it worth it?"
+    )
     assert answer == "Learn Spark." and qs == ["How long?", "Which course?", "Is it worth it?"]
     assert split_follow_ups("Plain answer.") == ("Plain answer.", [])
     assert split_follow_ups("A\nFOLLOW-UP QUESTIONS:\n1. One?")[1] == ["One?"]
@@ -82,14 +85,15 @@ def test_chat_prompt_includes_follow_up_instruction_only_when_enabled():
 
     for flag in (True, False):
         llm = Spy(responses=[AIMessage("ok")])
-        chat("q", [], BotContext(Settings(openrouter_api_key=""), llm, None, CareerPreferences(), suggest_follow_ups=flag))
+        ctx = BotContext(Settings(openrouter_api_key=""), llm, None, CareerPreferences(), suggest_follow_ups=flag)
+        chat("q", [], ctx)
     assert "FOLLOW-UP QUESTIONS" in seen[0] and "FOLLOW-UP QUESTIONS" not in seen[1]
 
 
 # ---------- similarity match ----------
 class KeywordEmbeddings:
     """Deterministic fake: one dimension per keyword."""
-    VOCAB = ["python", "leadership", "finance", "nursing", "data"]
+    VOCAB = ("python", "leadership", "finance", "nursing", "data")
 
     def embed_documents(self, texts):
         return [[t.lower().count(w) + 0.01 for w in self.VOCAB] for t in texts]
@@ -115,7 +119,7 @@ def test_cosine_and_radar_max():
 
 # ---------- session save / load ----------
 def test_session_roundtrip_and_pdf(tmp_path):
-    from career_bot.modules.matching import MatchResult, PositionMatch
+    from career_bot.assessment.matching import MatchResult, PositionMatch
 
     tracker = usage.UsageTracker()
     usage.activate(tracker)

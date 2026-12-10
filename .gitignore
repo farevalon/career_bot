@@ -37,7 +37,8 @@ htmlcov/
 
 # Editor and operating-system files
 .idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -50,8 +51,18 @@ tmp/
 # deepeval local cache (scripts/judge_prompts.py)
 .deepeval/
 
-# Exported session PDFs (contain CV / personal data)
-docs/
+# Saved sessions: JSON + PDF (contain CV / personal data). docs/ holds the documentation and is committed.
+sessions/
 
-vector_store/
-data/
+# Built documentation (MkDocs output) and the GitHub Pages build
+site/
+_site/
+
+
+# Downloaded reports and the Chroma vector store (rebuilt locally)
+/vector_store/
+# Anchored to the root: src/career_bot/data/ is code and must stay tracked.
+/data/
+
+# Alternative TypeScript/Next.js port, kept as a separate repository
+.temp/

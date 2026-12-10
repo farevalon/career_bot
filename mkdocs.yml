@@ -1,0 +1,63 @@
+site_name: Career Consultant Bot
+site_description: User guide, setup, architecture and API reference of the Career Consultant Bot.
+site_url: https://farevalon.github.io/career_bot/
+repo_url: https://github.com/farevalon/career_bot
+edit_uri: edit/main/docs/
+copyright: MIT License
+
+theme:
+  name: readthedocs   # the classic Read the Docs layout (built into MkDocs)
+  highlightjs: true
+  hljs_languages: [yaml, toml, bash]
+  navigation_depth: 3
+  collapse_navigation: false
+  sticky_navigation: true
+
+extra_javascript:
+  - https://unpkg.com/mermaid@11/dist/mermaid.min.js
+  - js/mermaid-init.js
+
+nav:
+  - Overview: index.md
+  - User guide (no coding needed): user-guide.md
+  - Setup: setup.md
+  - Using the app: usage.md
+  - Architecture: architecture.md
+  - Requirements map: requirements.md
+  - Development: development.md
+  - API reference:
+      - chat/ (chatbot, tools): reference/chat.md
+      - retrieval/ (knowledge base, RAG): reference/retrieval.md
+      - assessment/ (pipeline, matching): reference/assessment.md
+      - data/ (models, CV, job sources, sessions): reference/data.md
+      - core/ (config, LLM, prompts, usage): reference/core.md
+      - ui/ (session state): reference/ui.md
+  - Changelog: changelog.md
+
+markdown_extensions:
+  - admonition
+  - def_list
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.highlight:
+      use_pygments: false   # the theme highlights code with highlight.js
+  - pymdownx.snippets:
+      base_path: [.]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_div_format
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: true
+            show_root_heading: true
+            members_order: source
+            docstring_style: google

@@ -1,4 +1,4 @@
-from career_bot.modules.knowledge_base import collection_name, split_text
+from career_bot.retrieval.knowledge_base import collection_name, split_text
 
 
 def test_short_text_is_one_chunk():
