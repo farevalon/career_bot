@@ -1,7 +1,19 @@
 # Career Consultant Bot
 
-[![CI](https://github.com/farevalon/career_bot/actions/workflows/ci.yml/badge.svg)](https://github.com/farevalon/career_bot/actions/workflows/ci.yml)
+**License:**
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![REUSE status](https://api.reuse.software/badge/github.com/farevalon/career_bot)](https://api.reuse.software/info/github.com/farevalon/career_bot)\
+**Status:**
+[![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
+[![CI](https://github.com/farevalon/career_bot/actions/workflows/ci.yml/badge.svg)](https://github.com/farevalon/career_bot/actions/workflows/ci.yml)
+[![Docs](https://github.com/farevalon/career_bot/actions/workflows/pages.yml/badge.svg)](https://farevalon.github.io/career_bot/)\
+**Built with:**
+[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
+[![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
+[![LangChain](https://img.shields.io/badge/LangChain-RAG-1C3C3C?logo=langchain&logoColor=white)](https://www.langchain.com)
 
 Career advice grounded in the **World Economic Forum Future of Jobs Report 2025** and **live job-market data**
 (LinkedIn, StepStone, Bundesagentur für Arbeit Jobbörse). Built with LangChain, advanced RAG (query translation,
@@ -38,6 +50,7 @@ Requires [uv](https://docs.astral.sh/uv/) and an [OpenRouter API key](https://op
 uv sync                                     # .venv from uv.lock (Python 3.14, dev tools included)
 cp .env.example .env                        # add your OPENROUTER_API_KEY
 uv run python scripts/ingest_wef.py         # optional: pre-build the WEF vector store
+uv run python scripts/job_descriptions.py download && uv run python scripts/job_descriptions.py index  # optional: job descriptions
 uv run streamlit run main.py
 ```
 
@@ -63,11 +76,17 @@ Every OpenRouter call is recorded with tokens and cost (sidebar, Settings → Us
 
 - **RAG**: WEF pages are chunked (1200 chars, 150 overlap) and embedded into Chroma. A question is rewritten into
   several queries plus a step-back query (always in English, the report's language). Each runs a vector search and a
-  BM25 keyword search (hybrid, optionally with a metadata filter), and all results are merged with Reciprocal Rank
-  Fusion. Passages are cited as `[n]`.
+  BM25 keyword search (hybrid, optionally with a metadata filter), all results are merged with Reciprocal Rank
+  Fusion, and a cross-encoder reranker (OpenRouter `/rerank`) picks the passages for the LLM. Passages are cited
+  as `[n]`.
+- **Job descriptions**: about 100 full postings for Senior Data Scientist, Lead Data Scientist and Senior Research
+  Scientist (Bundesagentur für Arbeit API) in their own Chroma collection, searched by the chat to judge how a
+  background fits a role. 20 synthetic fit questions evaluate retrieval (A/B) and answers (LLM-as-judge plus human
+  review): [docs/evaluation.md](docs/evaluation.md).
 - **Languages**: Settings → Answer language (English, Deutsch, Español, Français, Italiano, Português or any other)
   sets the language of the assessments and chat.
-- **Tools**: `search_wef_reports`, `search_collected_jobs` (filterable by job board), `live_job_search`,
+- **Tools**: `search_wef_reports`, `search_collected_jobs` (filterable by job board), `search_job_descriptions`
+  (filterable by position), `live_job_search`,
   `skill_gap_analysis`, run by a `bind_tools` loop in `chat/chatbot.py` (max 5 steps).
 - **Security**: prompt-injection and scope rules in the prompts, bounded inputs (question, CV, tool arguments),
   API key only in `.env`, personal data kept local.
@@ -90,21 +109,27 @@ src/career_bot/                 # the package, grouped by concern (one subpackag
 │   ├── models.py               #   CandidateProfile, preferences, pure helpers
 │   ├── cv_parser.py            #   PDF / DOCX / TXT -> text -> structured profile
 │   ├── market_data.py          #   LinkedIn / StepStone scraping, Arbeitsagentur API
+│   ├── job_descriptions.py     #   ~100 full postings for three positions (download, classify, balance)
 │   └── session_io.py           #   session JSON / PDF save and restore
 ├── retrieval/                  # knowledge base and advanced RAG
 │   ├── knowledge_base.py       #   chunking, embeddings, Chroma stores
-│   └── rag.py                  #   query translation, hybrid search (BM25 + vectors), filters, RRF
+│   ├── rag.py                  #   query translation, hybrid search (BM25 + vectors), filters, RRF, diversity
+│   └── rerank.py               #   cross-encoder reranking via OpenRouter /rerank
 ├── assessment/                 # the three-step assessment pipeline
 │   ├── analysis.py             #   job market step, strategic projection, development plan
 │   └── matching.py             #   profile <-> posting embedding similarity
 ├── chat/                       # the career chatbot
 │   ├── chatbot.py              #   tool-calling loop, question validation, follow-ups
-│   └── tools.py                #   the four tools
+│   └── tools.py                #   the five tools
+├── evaluation/                 # synthetic fit questions, retrieval metrics, LLM-as-judge, human review
+│   ├── dataset.py, metrics.py, judge.py
+│   └── runner.py               #   retrieval A/B, answer runs, summaries, blind review sheet
 └── ui/                         # Streamlit interface, one module per area
     ├── assessment.py, chat.py, match_view.py, settings.py, sidebar.py, tabs.py, common.py
     └── state.py                #   session-state defaults
-prompts/                        # prompt templates (Markdown)
-scripts/                        # ingest_wef.py, fetch_jobs.py, openrouter_usage.py
+prompts/                        # prompt templates (Markdown), incl. the judge prompt
+evals/fit_queries.json          # 20 synthetic fit questions with reference labels
+scripts/                        # ingest_wef.py, fetch_jobs.py, job_descriptions.py, evaluate_rag.py, openrouter_usage.py
 tests/                          # pytest, no network or API key needed
 docs/  mkdocs.yml               # documentation site on GitHub Pages: user guide, developer docs, API reference
 ```
@@ -117,6 +142,8 @@ uv run pre-commit run --all-files           # ruff, uv.lock check, file checks, 
 uv run python -m pytest                     # tests only
 uv run --no-project --with-requirements docs/requirements.txt mkdocs serve   # docs at localhost:8000
 uv run python scripts/openrouter_usage.py   # OpenRouter usage line for this PR's CHANGELOG entry
+uv run python scripts/evaluate_rag.py retrieval   # A/B test of retrieval strategies (cents)
+uv run python scripts/evaluate_rag.py answers     # chatbot answers graded by an LLM judge (costs more)
 ```
 
 Before opening a pull request, update `.gitignore`, `CLAUDE.md`, `README.md` and `CHANGELOG.md` (the PR template

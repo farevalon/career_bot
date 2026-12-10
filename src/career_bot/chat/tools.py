@@ -7,10 +7,12 @@ from typing import TYPE_CHECKING, Literal
 
 from langchain_core.tools import tool
 
+from career_bot.data.job_descriptions import POSITIONS
 from career_bot.data.market_data import fetch_job_market
 from career_bot.data.models import compute_skill_gap
 from career_bot.retrieval import knowledge_base as kb
 from career_bot.retrieval.rag import format_docs, retrieve
+from career_bot.retrieval.rerank import get_reranker
 
 if TYPE_CHECKING:
     from career_bot.chat.chatbot import BotContext
@@ -26,10 +28,11 @@ def build_tools(ctx: BotContext) -> list:
     def _search(collection: str, query: str, empty_msg: str, where: dict | None = None) -> str:
         if kb.collection_size(collection, ctx.settings) == 0:
             return empty_msg
+        s = ctx.settings
         docs = retrieve(
-            _clip(query), kb.get_store(collection, ctx.settings), ctx.llm,
-            translate=ctx.settings.rag_query_translation, top_n=ctx.settings.rag_top_n, where=where,
-            hybrid=ctx.settings.rag_hybrid,
+            _clip(query), kb.get_store(collection, s), ctx.llm,
+            translate=s.rag_query_translation, top_n=s.rag_top_n, where=where, hybrid=s.rag_hybrid,
+            reranker=get_reranker(s, ctx.llm), candidates=s.rag_candidates, max_per_doc=s.max_chunks_per_doc,
         )
         return format_docs(docs) or "No relevant passages found."
 
@@ -47,6 +50,21 @@ def build_tools(ctx: BotContext) -> list:
         Use to find example roles, employers, titles or locations. Pass `source` to search one job board only."""
         where = {"source": source} if source else None
         return _search(kb.JOBS_COLLECTION, query, "No postings collected yet. Run the assessment first.", where)
+
+    @tool
+    def search_job_descriptions(
+        query: str, position: Literal["Senior Data Scientist", "Lead Data Scientist", "Senior Research Scientist"]
+        | None = None,
+    ) -> str:
+        """Semantic search over about 100 full job descriptions for Senior Data Scientist, Lead Data Scientist and
+        Senior Research Scientist roles in Germany (tasks, required skills, qualifications, seniority signals).
+        Use to judge how the candidate's background fits one of these positions. Pass `position` to search one
+        position only."""
+        where = {"position": position} if position in POSITIONS else None
+        return _search(
+            kb.JD_COLLECTION, query,
+            "The job-description corpus is empty. Download it in Settings -> Knowledge base.", where,
+        )
 
     @tool
     def live_job_search(keywords: str, location: str = "") -> str:
@@ -72,4 +90,6 @@ def build_tools(ctx: BotContext) -> list:
         have = ctx.profile.skills if ctx.profile else []
         return json.dumps(compute_skill_gap(have, [_clip(s) for s in target_skills[:50]]))
 
-    return [search_wef_reports, search_collected_jobs, live_job_search, skill_gap_analysis]
+    return [
+        search_wef_reports, search_collected_jobs, search_job_descriptions, live_job_search, skill_gap_analysis,
+    ]

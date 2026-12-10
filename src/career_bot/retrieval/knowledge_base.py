@@ -1,4 +1,4 @@
-"""Vector database (Chroma) holding WEF report chunks and collected job postings.
+"""Vector database (Chroma) holding WEF report chunks, collected job postings and the job-description corpus.
 Embeddings are created through OpenRouter's OpenAI-compatible /embeddings endpoint."""
 from __future__ import annotations
 
@@ -14,12 +14,18 @@ from langchain_core.embeddings import Embeddings
 from career_bot.core import usage
 from career_bot.core.config import Settings
 from career_bot.core.parallel import run_parallel
+from career_bot.data.job_descriptions import JobDescription
 from career_bot.data.market_data import JobPosting
 
 WEF_COLLECTION = "wef_reports"
 JOBS_COLLECTION = "job_postings"
+JD_COLLECTION = "job_descriptions"
 CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 150
+# Job descriptions are short and mix several topics (tasks, requirements, benefits): smaller chunks keep each one
+# about a single topic, and the header line repeats the title, employer and position in every chunk.
+JD_CHUNK_SIZE = 900
+JD_CHUNK_OVERLAP = 120
 
 
 def split_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> list[str]:
@@ -154,3 +160,28 @@ def index_postings(postings: list[JobPosting], settings: Settings) -> int:
         ids=list(unique.keys()),
     )
     return len(unique)
+
+
+def job_description_chunks(jobs: list[JobDescription]) -> tuple[list[Document], list[str]]:
+    """Chunks with a contextual header (title | employer | location | position) and stable ids `<refnr>-<n>`."""
+    docs, ids = [], []
+    for job in jobs:
+        for i, chunk in enumerate(split_text(job.description, JD_CHUNK_SIZE, JD_CHUNK_OVERLAP)):
+            docs.append(Document(page_content=f"{job.header()}\n{chunk}", metadata={
+                "job_id": job.id, "position": job.position, "title": job.title, "company": job.company,
+                "location": job.location, "url": job.url, "published": job.published, "source": job.source,
+                "chunk": i,
+            }))
+            ids.append(f"{job.id}-{i}")
+    return docs, ids
+
+
+def index_job_descriptions(jobs: list[JobDescription], settings: Settings) -> int:
+    """Upsert the job-description corpus into its own collection. Returns the number of chunks."""
+    docs, ids = job_description_chunks(jobs)
+    if not docs:
+        return 0
+    store = get_store(JD_COLLECTION, settings)
+    for start in range(0, len(docs), 512):
+        store.add_documents(docs[start:start + 512], ids=ids[start:start + 512])
+    return len(docs)

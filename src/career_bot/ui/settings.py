@@ -7,7 +7,8 @@ import pandas as pd
 import streamlit as st
 
 from career_bot.core import usage
-from career_bot.core.config import EMBEDDING_OPTIONS, LANGUAGES, MODEL_OPTIONS, REASONING_OPTIONS
+from career_bot.core.config import EMBEDDING_OPTIONS, LANGUAGES, MODEL_OPTIONS, REASONING_OPTIONS, RERANK_OPTIONS
+from career_bot.data import job_descriptions as jd
 from career_bot.data import session_io
 from career_bot.retrieval import knowledge_base as kb
 from career_bot.ui import state
@@ -86,12 +87,20 @@ def _retrieval_section(s) -> None:
              "such as tool names or acronyms.",
     )
     s.rag_top_n = st.slider("Passages passed to the LLM", 2, 12, s.rag_top_n)
+    c1, c2 = st.columns(2, vertical_alignment="bottom")
+    s.rag_rerank = c1.toggle(
+        "Rerank results", s.rag_rerank,
+        help="A cross-encoder re-scores the fused candidates and keeps the most relevant passages. One small extra "
+             "call per search.",
+    )
+    s.rerank_model = select(c2, "Reranker", RERANK_OPTIONS, s.rerank_model, disabled=not s.rag_rerank)
 
 
 def _knowledge_base_section(s) -> None:
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
     c1.metric("WEF chunks", kb.collection_size(kb.WEF_COLLECTION, s))
     c2.metric("Indexed postings", kb.collection_size(kb.JOBS_COLLECTION, s))
+    c3.metric("Job-description chunks", kb.collection_size(kb.JD_COLLECTION, s))
     urls = st.text_area("WEF report PDF URLs (one per line)", "\n".join(s.wef_report_urls), height=80)
     s.wef_report_urls = [u.strip() for u in urls.splitlines() if u.strip()]
     if st.button("Build WEF knowledge base"):
@@ -101,6 +110,17 @@ def _knowledge_base_section(s) -> None:
                 st.success(f"Indexed {kb.ingest_wef_reports(s)} chunks.")
             except Exception as exc:
                 st.error(f"Ingestion failed: {exc}")
+    if st.button(
+        "Download and index job descriptions", help="About 100 full postings for Senior Data Scientist, Lead Data "
+        "Scientist and Senior Research Scientist from the Bundesagentur für Arbeit, used by the chat.",
+    ):
+        with usage.feature("Knowledge base"), st.spinner("Downloading about 100 job descriptions and embedding them…"):
+            try:
+                jobs = jd.collect(max_workers=s.workers)
+                jd.save(jobs, s.job_descriptions_path)
+                st.success(f"Indexed {len(jobs)} job descriptions ({kb.index_job_descriptions(jobs, s)} chunks).")
+            except Exception as exc:
+                st.error(f"Download or indexing failed: {exc}")
 
 
 def _session_section(s) -> None:

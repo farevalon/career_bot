@@ -22,7 +22,7 @@ uv run pre-commit install       # hooks run on every commit, the same ones GitHu
 ## Checks
 
 ```bash
-uv run pre-commit run --all-files                  # file checks, ruff, uv.lock check, pytest
+uv run pre-commit run --all-files                  # file checks, ruff, uv.lock check, reuse lint, pytest
 uv run python -m pytest --cov=career_bot           # tests with coverage (no network or API key)
 uv run --no-project --with-requirements docs/requirements.txt mkdocs build --strict
 ```
@@ -30,6 +30,8 @@ uv run --no-project --with-requirements docs/requirements.txt mkdocs build --str
 - Test the entry point (`tests/test_main.py`, Streamlit `AppTest`) and every principal function; use fake LLMs and
   stores, never real API calls.
 - Never skip hooks with `--no-verify`.
+- Licensing follows [REUSE](https://reuse.software): `REUSE.toml` marks every file as MIT. Files from third
+  parties under another licence need their own annotation in `REUSE.toml` and the licence text in `LICENSES/`.
 
 ## Branches, commits and pull requests
 

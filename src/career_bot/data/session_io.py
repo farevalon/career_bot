@@ -27,7 +27,7 @@ SESSIONS_DIR = PROJECT_ROOT / "sessions"
 SAVED_SETTINGS = [
     "model", "embedding_model", "temperature", "max_tokens", "reasoning_effort", "max_jobs_per_source",
     "rag_query_translation", "rag_hybrid", "rag_top_n", "language", "sources", "wef_report_urls", "parallel",
-    "max_workers",
+    "max_workers", "rag_rerank", "rerank_model", "rag_candidates", "max_chunks_per_doc",
 ]
 
 

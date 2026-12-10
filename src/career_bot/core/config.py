@@ -29,6 +29,14 @@ PROMPTS_DIR = PROJECT_ROOT / "prompts"
 DATA_DIR = PROJECT_ROOT / "data"
 
 MODEL_OPTIONS = ["openai/gpt-6-luna", "anthropic/claude-sonnet-5.5", "openai/gpt-6.1-sol"]
+# Rerankers served by OpenRouter's /rerank endpoint (multilingual: most job descriptions are German).
+# LLM_RERANKER scores passages with the chat model instead, for accounts whose guardrails block the rerank models.
+LLM_RERANKER = "llm (chat model)"
+RERANK_OPTIONS = [
+    "cohere/rerank-5-fast", "cohere/rerank-5-pro", "qwen/qwen3-reranker-8b", "mongodb/rerank-3-lite", LLM_RERANKER,
+]
+# Judge for the LLM-as-judge evaluation: a different vendor than the default chat model limits self-preference bias.
+JUDGE_MODEL = "anthropic/claude-sonnet-5.5"
 EMBEDDING_OPTIONS = ["qwen/qwen3-embedding-8b", "openai/text-embedding-3-small", "openai/text-embedding-3-large"]
 TARGET_ROLES = ["Head of Data Science", "Lead Data Scientist", "Senior Researcher"]
 DEFAULT_CAREER_GOAL = (
@@ -78,6 +86,10 @@ class Settings:
     rag_query_translation: bool = True
     rag_hybrid: bool = True  # BM25 keyword search fused with vector search
     rag_top_n: int = 6
+    rag_rerank: bool = True  # re-score the fused candidates with a cross-encoder reranker
+    rerank_model: str = field(default_factory=lambda: os.getenv("RERANK_MODEL", RERANK_OPTIONS[0]))
+    rag_candidates: int = 20  # fused candidates passed to the reranker
+    max_chunks_per_doc: int = 2  # diversity: at most this many chunks of one job description in the context
     sources: dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_SOURCES))
     wef_report_urls: list[str] = field(default_factory=lambda: list(WEF_REPORT_URLS))
     data_dir: Path = DATA_DIR
@@ -85,6 +97,10 @@ class Settings:
     @property
     def vector_dir(self) -> Path:
         return self.data_dir / "chroma"
+
+    @property
+    def job_descriptions_path(self) -> Path:
+        return self.data_dir / "job_descriptions" / "jobs.jsonl"
 
     @property
     def workers(self) -> int:

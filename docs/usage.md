@@ -18,7 +18,7 @@ green. A warning under the title appears when `OPENROUTER_API_KEY` is missing.
 | Strategic development | 2–5 year demand outlook, emerging roles, development areas, strategic paths |
 | Personal development | Plan for 3 months, 6 months and 1–2 years, tailored to seniority |
 | Career chat | Chatbot with advanced RAG and tool calling. Each answer lists the tools used and their output; suggested follow-up questions are clickable |
-| Settings | Models, answer language, temperature, max tokens, reasoning effort, parallelism, sources, retrieval (query translation, hybrid search), knowledge base, usage and cost, session restore / reset, each in a collapsible section |
+| Settings | Models, answer language, temperature, max tokens, reasoning effort, parallelism, sources, retrieval (query translation, hybrid search, reranking), knowledge base (WEF report, job descriptions), usage and cost, session restore / reset, each in a collapsible section |
 
 ## Chat examples
 
@@ -26,6 +26,9 @@ green. A warning under the title appears when `OPENROUTER_API_KEY` is missing.
 - *Show me current openings for data engineers in Munich.* → `live_job_search`
 - *Which StepStone postings mention MLOps?* → `search_collected_jobs` with `source="StepStone"`
 - *What am I missing for a Head of Data Science role?* → `skill_gap_analysis`
+- *Do I fit Lead Data Scientist roles with my background?* → `search_job_descriptions` with
+  `position="Lead Data Scientist"` (build the corpus first: **Settings → Knowledge base → Download and index job
+  descriptions**)
 
 Questions can be in any language (answers follow **Settings → Answer language**, or the language you write in).
 Questions are limited to 1000 characters. The bot stays on career topics and declines unrelated requests.

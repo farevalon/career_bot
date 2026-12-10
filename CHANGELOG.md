@@ -12,6 +12,43 @@ and are not included.
 
 ## [Unreleased]
 
+### Job-description RAG, reranking and evaluation (PR pending) - branch `feature/job-descriptions-rag-eval`
+
+**OpenRouter usage:** 71 calls, 141,728 tokens (all input), $0.0028 (source: usage printed by
+`scripts/job_descriptions.py index` and `data/evals/<run>/usage.csv` of `scripts/evaluate_rag.py retrieval`;
+`scripts/openrouter_usage.py` sees only saved app sessions, of which there were none). 11 embedding calls indexed
+676 chunks; 60 query embeddings for the retrieval A/B; the rerank calls were refused by the account's guardrail and
+not billed. Probe calls to `/rerank` while debugging were also refused. No chat-model calls.
+
+#### Added
+- Job-description corpus: about 100 full postings for Senior Data Scientist, Lead Data Scientist and Senior Research
+  Scientist from the Bundesagentur für Arbeit API, classified by title (plain "Data Scientist" titles by seniority
+  or leadership signals in the description), filtered, deduplicated and balanced (`data/job_descriptions.py`,
+  `scripts/job_descriptions.py download|index|search`, Settings → Knowledge base button).
+- Its own Chroma collection with 900-character chunks, a contextual header line (title, employer, location,
+  position) and position / employer / URL metadata; the `search_job_descriptions` chat tool with a position filter.
+- Cross-encoder reranking through OpenRouter's `/rerank` endpoint (`retrieval/rerank.py`, default
+  `cohere/rerank-5-fast`, Settings → Retrieval), on a wider candidate pool, with fallback to the fused order and
+  cost tracking; a per-posting diversity cap (`rag.limit_per_doc`) and multi-key metadata filters
+  (`rag.chroma_filter`).
+- Evaluation (`evaluation/`, `scripts/evaluate_rag.py`, `docs/evaluation.md`): 20 synthetic fit questions with
+  reference recommendations, expected points and must-avoid items (`evals/fit_queries.json`); retrieval A/B test
+  (vector vs hybrid vs hybrid + rerank: precision, hit rate, MRR, nDCG); LLM-as-judge with a human-centred rubric
+  (`prompts/judge_fit_answer.md`, judge from another vendor); a blind human review sheet and judge–human agreement
+  (weighted kappa); recommendations for running and extending it.
+- An LLM reranker option (`rerank.llm_rerank`, `RERANK_MODEL="llm (chat model)"`) for accounts whose OpenRouter
+  guardrails block the rerank models; reranker errors quote OpenRouter's reason.
+- REUSE compliance (`REUSE.toml`, `LICENSES/MIT.txt`, `reuse lint` pre-commit hook) and README badges: licence,
+  REUSE, project status, CI, docs, Python, uv, Ruff, pre-commit, Streamlit, LangChain.
+- Tests for the corpus, reranking, retrieval changes and evaluation (all offline).
+
+#### Fixed
+- The Arbeitsagentur job source: the `pc/v4/jobs` search now returns 403, so the app uses `pc/v6/jobs` and its new
+  field names.
+
+#### Changed
+- Citations of postings show title and employer (`rag.doc_label`); the chat prompt describes the new tool.
+
 ### Requirements, docs, tooling and tests (PR pending) - branch `feature/docs-tooling-tests`
 
 **OpenRouter usage:** 0 calls, 0 tokens (0 in / 0 out), $0.0000 (source: saved app sessions). All tests use fake

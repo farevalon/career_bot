@@ -1,4 +1,4 @@
-"""The four chatbot tools, with the vector store and job sources faked."""
+"""The chatbot tools, with the vector store and job sources faked."""
 import json
 
 from langchain_core.documents import Document
@@ -16,9 +16,12 @@ def make_tools(profile=None):
     return {t.name: t for t in tools.build_tools(ctx)}
 
 
-def test_there_are_four_tools_with_descriptions():
+def test_there_are_five_tools_with_descriptions():
     built = make_tools()
-    assert set(built) == {"search_wef_reports", "search_collected_jobs", "live_job_search", "skill_gap_analysis"}
+    assert set(built) == {
+        "search_wef_reports", "search_collected_jobs", "search_job_descriptions", "live_job_search",
+        "skill_gap_analysis",
+    }
     assert all(t.description for t in built.values())
 
 
@@ -30,8 +33,8 @@ def test_search_reports_empty_knowledge_base(monkeypatch):
 def test_search_collected_jobs_passes_source_filter(monkeypatch):
     seen = {}
 
-    def fake_retrieve(query, store, llm, translate, top_n, where, hybrid):
-        seen.update(query=query, where=where, hybrid=hybrid)
+    def fake_retrieve(query, store, llm, translate, top_n, where, hybrid, **kwargs):
+        seen.update(query=query, where=where, hybrid=hybrid, **kwargs)
         return [Document(page_content="ML Engineer at Acme", metadata={"source": "StepStone"})]
 
     monkeypatch.setattr(kb, "collection_size", lambda *a: 5)
@@ -70,3 +73,28 @@ def test_skill_gap_analysis_uses_cv_skills():
         {"target_skills": ["python", "Spark"]}
     )
     assert json.loads(out) == {"matched": ["python"], "missing": ["Spark"], "coverage": 0.5}
+
+
+def test_search_job_descriptions_filters_by_position_and_reranks(monkeypatch):
+    seen = {}
+
+    def fake_retrieve(query, store, llm, translate, top_n, where, hybrid, reranker, candidates, max_per_doc):
+        seen.update(store=store, where=where, reranker=reranker, candidates=candidates, max_per_doc=max_per_doc)
+        return [Document(page_content="Lead a team of 5", metadata={"title": "Lead DS", "company": "Acme",
+                                                                    "source": "Arbeitsagentur"})]
+
+    monkeypatch.setattr(kb, "collection_size", lambda *a: 5)
+    monkeypatch.setattr(kb, "get_store", lambda name, settings: name)
+    monkeypatch.setattr(tools, "retrieve", fake_retrieve)
+    ctx = BotContext(Settings(openrouter_api_key="k", parallel=False), None, None, CareerPreferences())
+    tool = {t.name: t for t in tools.build_tools(ctx)}["search_job_descriptions"]
+    out = tool.invoke({"query": "team leadership", "position": "Lead Data Scientist"})
+    assert seen["store"] == kb.JD_COLLECTION and seen["where"] == {"position": "Lead Data Scientist"}
+    assert seen["reranker"] is not None  # reranking is on by default when a key is set
+    assert (seen["candidates"], seen["max_per_doc"]) == (20, 2)
+    assert out.startswith("[1] (Lead DS, Acme, Arbeitsagentur)")
+
+
+def test_search_job_descriptions_empty_corpus(monkeypatch):
+    monkeypatch.setattr(kb, "collection_size", lambda *a: 0)
+    assert "Knowledge base" in make_tools()["search_job_descriptions"].invoke({"query": "skills"})

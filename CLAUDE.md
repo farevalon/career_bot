@@ -11,11 +11,13 @@ uv sync                                          # install deps (incl. dev: pyte
 uv run streamlit run main.py                     # run the app (main.py is in the project root)
 uv run python -m pytest                          # all tests; no network or API key needed
 uv run python -m pytest tests/test_parallel.py::test_settings_workers   # single test
-uv run pre-commit run --all-files                # ruff, uv.lock check, file checks, pytest (same as GitHub CI)
+uv run pre-commit run --all-files                # ruff, uv.lock check, reuse lint, file checks, pytest (same as GitHub CI)
 uv run ruff check .                              # lint (config in pyproject.toml)
 uv run --no-project --with-requirements docs/requirements.txt mkdocs build --strict   # developer docs
 uv run python scripts/ingest_wef.py [--url URL]  # pre-build the WEF vector store
 uv run python scripts/fetch_jobs.py "data scientist" "Berlin" # smoke-test the job sources
+uv run python scripts/job_descriptions.py download|index|search "query"   # job-description corpus (download is free)
+uv run python scripts/evaluate_rag.py retrieval|answers|agreement            # evaluation (answers spends credit)
 uv run python scripts/openrouter_usage.py        # OpenRouter usage line for the current PR's CHANGELOG entry
 ```
 
@@ -29,8 +31,8 @@ tool-calling chatbot. All LLM and embedding calls go through OpenRouter's OpenAI
 
 **Layout.** `main.py` (project root) is the Streamlit entry point; it puts `src/` on `sys.path`. Modules are grouped
 by concern into subpackages of `src/career_bot/`: `core/` (config, llm, prompts, usage, parallel), `data/` (models,
-cv_parser, market_data, session_io), `retrieval/` (knowledge_base, rag), `assessment/` (analysis, matching), `chat/`
-(chatbot, tools) and `ui/` (Streamlit, incl. state). Import modules by full path, e.g.
+cv_parser, market_data, job_descriptions, session_io), `retrieval/` (knowledge_base, rag, rerank), `assessment/` (analysis, matching), `chat/`
+(chatbot, tools), `evaluation/` (dataset, metrics, judge, runner) and `ui/` (Streamlit, incl. state). Import modules by full path, e.g.
 `from career_bot.retrieval import rag`; package `__init__` files hold only a docstring (except `ui`, which re-exports
 the tab functions). New modules go into the matching subpackage; no generic `modules/` or `utils/` folder.
 
@@ -55,7 +57,7 @@ must not call `st.*`; UI updates go through the calling thread (e.g. `on_progres
 `st.session_state.usage` at the start of every run in `main.py`; `usage.feature("...")` labels calls. Recording
 happens in two places: `UsageCallbackHandler` (attached to every `ChatOpenAI` in `llm.get_llm`) and
 `OpenRouterEmbeddings` in `retrieval/knowledge_base.py`. New LLM or embedding code must go through `llm.get_llm` /
-`kb.get_embeddings` to be counted. Cost comes from OpenRouter's `usage.cost`, else an estimate from its price list.
+`kb.get_embeddings` (or, for reranking, `rerank.rerank`) to be counted. Cost comes from OpenRouter's `usage.cost`, else an estimate from its price list.
 
 **LLM settings.** `llm.request_extras` sends `reasoning.effort` and `usage.include` via `extra_body`; `max_tokens`
 covers reasoning tokens too.
@@ -63,9 +65,26 @@ covers reasoning tokens too.
 **RAG** (`retrieval/rag.py`, `retrieval/knowledge_base.py`). Query translation (multi-query + step-back) → all variants embedded in one
 request → per variant a Chroma vector search plus, with `settings.rag_hybrid`, a BM25 keyword search
 (`rag.keyword_index`, cached per collection size), both optionally restricted by a metadata filter (`where=`) →
-Reciprocal Rank Fusion. Chroma persists in `data/chroma`, with one collection
+Reciprocal Rank Fusion → with a `reranker` (`retrieval/rerank.py`, OpenRouter `/rerank`, on when
+`settings.rag_rerank` and a key is set; `RERANK_MODEL="llm (chat model)"` / `rerank.llm_rerank` scores with the chat
+model when guardrails block the rerank models) the fused pool of `rag_candidates` is re-scored; a failing reranker falls
+back to the RRF order → `limit_per_doc` caps chunks per `job_id` → top `rag_top_n`. Multi-key `where` filters go
+through `rag.chroma_filter` (`$and`). Chroma persists in `data/chroma`, with one collection
 per embedding model (`collection_name`), so switching embedding models never mixes vector sizes. The WEF store is
 auto-built on first use if empty.
+
+**Job-description corpus** (`data/job_descriptions.py`): Arbeitsagentur search (`pc/v6/jobs`) + details
+(`pc/v4/jobdetails/<base64 refnr>`; v4 search returns 403). Positions come from titles (`classify_title`); plain
+"Data Scientist" titles are classified from the description (`classify_description`). Saved to
+`data/job_descriptions/jobs.jsonl`, indexed into `JD_COLLECTION` with a header line per chunk and `position` /
+`job_id` metadata; searched by the `search_job_descriptions` tool.
+
+**Evaluation** (`evaluation/`, `scripts/evaluate_rag.py`, docs in `docs/evaluation.md`). `evals/fit_queries.json`
+holds 20 synthetic cases validated by `dataset.EvalCase`. `runner.compare_retrieval` A/B-tests retrieval configs
+(relevance = posting position matches the case); `runner.run_answers` asks the real `chatbot.chat` and grades with
+`judge.judge_answer` (`prompts/judge_fit_answer.md`, judge model `config.JUDGE_MODEL`, another vendor than the chat
+model); `human_review_rows` writes the blind human sheet, `metrics.agreement` compares human and judge. Outputs go
+to `data/evals/` (gitignored).
 
 **Prompts** live in `prompts/*.md`, not in code. A `---HUMAN---` line splits system and human messages;
 `{placeholders}` become template variables, and `tests/test_prompts.py` asserts the exact variable set per prompt,
@@ -91,11 +110,13 @@ Arbeitsagentur is a public REST API. Each source fails independently into an `er
 
 - `.env` holds `OPENROUTER_API_KEY` (optional: `CAREER_BOT_MODEL`, `EMBEDDING_MODEL`, `CAREER_BOT_ROOT`); copy from
   `.env.example`. `config.find_project_root` locates `prompts/` by walking up from the module or cwd.
-- `sessions/` (saved sessions with CV data), `data/` (downloaded reports, Chroma) and `site/` (built docs) are
+- `sessions/` (saved sessions with CV data), `data/` (downloaded reports, job descriptions, Chroma, eval runs) and `site/` (built docs) are
   gitignored. Don't commit generated exports or CVs. `docs/` is the documentation and is committed.
 - `OPENROUTER_MANAGEMENT_KEY` (optional, maintainers only) lets `scripts/openrouter_usage.py` read OpenRouter's
   analytics API; without it the script sums usage from `sessions/*.json`.
-- `.deepeval/` is gitignored for a planned LLM-as-judge script at `scripts/judge_prompts.py` (not yet present).
+- Licensing: REUSE-compliant via `REUSE.toml` (all files MIT) and `LICENSES/MIT.txt`; the `reuse` pre-commit hook
+  checks it. `LICENSE` stays for GitHub's licence detection.
+- `.deepeval/` is gitignored in case DeepEval is added; the current LLM-as-judge evaluation is `scripts/evaluate_rag.py`.
 
 ## Documentation
 

@@ -48,7 +48,7 @@ desktop.ini
 *.log
 tmp/
 
-# deepeval local cache (scripts/judge_prompts.py)
+# deepeval local cache (if DeepEval is added to the evaluation)
 .deepeval/
 
 # Saved sessions: JSON + PDF (contain CV / personal data). docs/ holds the documentation and is committed.
@@ -59,7 +59,7 @@ site/
 _site/
 
 
-# Downloaded reports and the Chroma vector store (rebuilt locally)
+# Downloaded reports, job descriptions, the Chroma vector store and evaluation runs (rebuilt locally)
 vector_store/
 data/
 
