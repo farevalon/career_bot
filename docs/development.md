@@ -24,13 +24,13 @@ The LLM is replaced by LangChain fake models; the vector store, job sites and em
 
 ## Pre-commit and CI
 
-`.pre-commit-config.yaml` runs file checks, `ruff check --fix`, the `uv.lock` check and pytest. Install once with
+`.pre-commit-config.yaml` runs file checks, `ruff check --fix`, the `uv.lock` check, `reuse lint` and pytest. Install once with
 `uv run pre-commit install`. GitHub Actions (`.github/workflows/ci.yml`) runs the same checks in the four jobs the
 `protect-main` ruleset requires before merging:
 
 | Job | What it runs |
 |---|---|
-| `lint` | `pre-commit run --all-files` without pytest (file checks, ruff, `uv.lock` check) |
+| `lint` | `pre-commit run --all-files` without pytest (file checks, ruff, `uv.lock` check, `reuse lint`) |
 | `test (ubuntu-latest)`, `test (windows-latest)` | `uv run python -m pytest` on both systems |
 | `docs` | `mkdocs build --strict`, the same build GitHub Pages publishes |
 

@@ -16,8 +16,9 @@ flowchart LR
     J --> I[(Chroma<br/>job postings)]
     A --> S[strategic projection] --> D[development plan]
     U[Career chat] --> C[chatbot.chat<br/>tool-calling loop]
-    C --> T[tools: search_wef_reports · search_collected_jobs<br/>live_job_search · skill_gap_analysis]
+    C --> T[tools: search_wef_reports · search_collected_jobs<br/>search_job_descriptions · live_job_search · skill_gap_analysis]
     T --> R
+    R --> JD[(Chroma<br/>~100 job descriptions)]
     T --> J
     R --> I
 ```
@@ -40,7 +41,15 @@ is recorded by `core/usage.py`.
    index is built once per collection size (984 WEF chunks: under 1 s; queries take milliseconds).
 5. **Fusion** (`rag.reciprocal_rank_fusion`): all vector and keyword result lists are merged by RRF (k = 60),
    rewarding passages found by several variants or by both search types.
-6. **Generation**: `rag.format_docs` numbers passages as `[n] (source, p. X)`; prompts require citations.
+6. **Diversity cap** (`rag.limit_per_doc`): at most `max_chunks_per_doc` (2) chunks of one job description, then
+   the top `rag_top_n` passages.
+7. **Generation**: `rag.format_docs` numbers passages as `[n] (source, p. X)` for reports and
+   `[n] (title, employer, source)` for postings; prompts require citations.
+
+A third collection holds about 100 full job descriptions for Senior Data Scientist, Lead Data Scientist and Senior
+Research Scientist (`data/job_descriptions.py`, `knowledge_base.index_job_descriptions`): 900-character chunks with
+a contextual header line and position metadata, searched by the `search_job_descriptions` tool. Details and the
+evaluation set: [Job-description RAG and evaluation](evaluation.md).
 
 ## Languages
 

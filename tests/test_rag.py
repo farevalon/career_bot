@@ -1,6 +1,7 @@
 from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
+from career_bot.retrieval import rag
 from career_bot.retrieval.rag import format_docs, parse_queries, reciprocal_rank_fusion, translate_query
 
 
@@ -46,3 +47,48 @@ def test_retrieve_passes_metadata_filter():
     docs = retrieve("data jobs", store, llm=None, translate=False, where={"source": "LinkedIn"})
     assert store.filters == [{"source": "LinkedIn"}]
     assert docs[0].metadata["source"] == "LinkedIn"
+
+
+# ---------- diversity cap, metadata filters, citation labels ----------
+CHUNKS = [Document(page_content=f"chunk {i}", metadata={"job_id": f"j{i // 2}"}) for i in range(6)]
+
+
+class FakeEmbeddings:
+    def embed_documents(self, texts):
+        return [[1.0] for _ in texts]
+
+
+class FakeStore:
+    embeddings = FakeEmbeddings()
+
+    def __init__(self):
+        self.filters = []
+
+    def similarity_search_by_vector(self, vector, k, filter):
+        self.filters.append(filter)
+        return CHUNKS[:k]
+
+
+def test_retrieve_caps_chunks_per_doc_and_combines_filters():
+    store = FakeStore()
+    docs = rag.retrieve("q", store, None, translate=False, k=6, top_n=3, max_per_doc=1,
+                        where={"position": "Lead Data Scientist", "source": "Arbeitsagentur"})
+    assert [d.page_content for d in docs] == ["chunk 0", "chunk 2", "chunk 4"]  # one chunk per job
+    assert store.filters[0] == {"$and": [{"position": "Lead Data Scientist"}, {"source": "Arbeitsagentur"}]}
+
+
+def test_chroma_filter_combines_conditions():
+    assert rag.chroma_filter(None) is None
+    assert rag.chroma_filter({"source": "X"}) == {"source": "X"}
+    assert rag.chroma_filter({"a": 1, "b": 2}) == {"$and": [{"a": 1}, {"b": 2}]}
+
+
+def test_limit_per_doc_keeps_docs_without_key():
+    docs = [*CHUNKS, Document(page_content="report", metadata={"source": "WEF"})]
+    assert len(rag.limit_per_doc(docs, 1)) == 4
+    assert rag.limit_per_doc(docs, None) == docs
+
+
+def test_doc_label_for_postings_and_reports():
+    assert rag.doc_label(Document(page_content="", metadata={"title": "Lead DS", "company": "Acme"})) == "Lead DS, Acme"
+    assert rag.doc_label(Document(page_content="", metadata={"source": "WEF", "page": 4})) == "WEF, p. 4"

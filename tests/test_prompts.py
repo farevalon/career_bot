@@ -8,6 +8,8 @@ EXPECTED = {
     "industry_assessment": {"profile", "keywords", "location", "market_summary", "wef_context", "detail", "language"},
     "strategic_projection": {"profile", "assessment", "detail", "language"},
     "development_plan": {"profile", "years", "seniority", "assessment", "strategy", "detail", "language"},
+    "judge_fit_answer": {"position", "profile", "question", "expected_recommendation", "expected_points",
+                         "must_avoid", "human_centered_notes", "context", "answer"},
 }
 
 
