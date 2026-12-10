@@ -1,8 +1,7 @@
 """Advanced RAG: query translation (multi-query + step-back), hybrid search (vectors + BM25 keywords),
-Reciprocal Rank Fusion, cross-encoder reranking and a per-document diversity cap."""
+Reciprocal Rank Fusion and a per-document diversity cap."""
 from __future__ import annotations
 
-import logging
 import math
 import re
 from collections import Counter
@@ -12,7 +11,6 @@ from langchain_core.output_parsers import StrOutputParser
 
 from career_bot.core.prompts import get_prompt
 
-log = logging.getLogger(__name__)
 _BULLET = re.compile(r"^\s*(\d+[.)]|[-*•])\s*")
 _TOKEN = re.compile(r"\w+", re.UNICODE)
 
@@ -122,32 +120,22 @@ def limit_per_doc(docs: list[Document], max_per_doc: int | None, key: str = "job
 
 def retrieve(
     question: str, store, llm, translate: bool = True, k: int = 4, top_n: int = 6, where: dict | None = None,
-    hybrid: bool = False, reranker=None, candidates: int = 20, max_per_doc: int | None = None, fallback: bool = True,
+    hybrid: bool = False, max_per_doc: int | None = None,
 ) -> list[Document]:
     """Query translation -> per variant: vector search, plus BM25 keyword search when `hybrid` -> RRF
-    -> optional reranking of the fused candidates -> per-document cap -> top_n.
+    -> per-document cap -> top_n.
 
-    `where` restricts both searches to chunks whose metadata matches (structured retrieval). With a `reranker`,
-    every search fetches more results so the reranker has `candidates` passages to choose from; if the reranker
-    fails, the RRF order is used (or the error is raised with `fallback=False`, e.g. in evaluations).
+    `where` restricts both searches to chunks whose metadata matches (structured retrieval).
     """
     queries = translate_query(question, llm) if translate else [question]
-    if reranker:
-        k = max(k, candidates // len(queries))
     # One embeddings request for all query variants instead of one request per query.
     vectors = store.embeddings.embed_documents(queries)
     results = [store.similarity_search_by_vector(v, k=k, filter=chroma_filter(where)) for v in vectors]
     if hybrid:
         index = keyword_index(store)
         results += [index.search(q, k=k, where=where) for q in queries]
-    fused = reciprocal_rank_fusion(results, top_n=candidates if reranker else top_n * 3)
-    if reranker:
-        try:
-            fused = reranker(question, fused)
-        except Exception as exc:  # reranking improves the order but is not required for an answer
-            if not fallback:
-                raise
-            log.warning("Reranking failed, using the fused order: %s", exc)
+    # A larger fused list than needed, so the per-document cap still leaves top_n passages.
+    fused = reciprocal_rank_fusion(results, top_n=top_n * 3)
     return limit_per_doc(fused, max_per_doc)[:top_n]
 
 

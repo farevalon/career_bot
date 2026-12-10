@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from career_bot.core import usage
-from career_bot.core.config import EMBEDDING_OPTIONS, LANGUAGES, MODEL_OPTIONS, REASONING_OPTIONS, RERANK_OPTIONS
+from career_bot.core.config import EMBEDDING_OPTIONS, LANGUAGES, MODEL_OPTIONS, REASONING_OPTIONS
 from career_bot.data import job_descriptions as jd
 from career_bot.data import session_io
 from career_bot.retrieval import knowledge_base as kb
@@ -87,13 +87,6 @@ def _retrieval_section(s) -> None:
              "such as tool names or acronyms.",
     )
     s.rag_top_n = st.slider("Passages passed to the LLM", 2, 12, s.rag_top_n)
-    c1, c2 = st.columns(2, vertical_alignment="bottom")
-    s.rag_rerank = c1.toggle(
-        "Rerank results", s.rag_rerank,
-        help="A cross-encoder re-scores the fused candidates and keeps the most relevant passages. One small extra "
-             "call per search.",
-    )
-    s.rerank_model = select(c2, "Reranker", RERANK_OPTIONS, s.rerank_model, disabled=not s.rag_rerank)
 
 
 def _knowledge_base_section(s) -> None:

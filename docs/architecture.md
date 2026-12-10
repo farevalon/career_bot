@@ -18,7 +18,6 @@ flowchart LR
     U[Career chat] --> C[chatbot.chat<br/>tool-calling loop]
     C --> T[tools: search_wef_reports · search_collected_jobs<br/>search_job_descriptions · live_job_search · skill_gap_analysis]
     T --> R
-    R --> X[rerank<br/>cross-encoder]
     R --> JD[(Chroma<br/>~100 job descriptions)]
     T --> J
     R --> I
@@ -42,12 +41,9 @@ is recorded by `core/usage.py`.
    index is built once per collection size (984 WEF chunks: under 1 s; queries take milliseconds).
 5. **Fusion** (`rag.reciprocal_rank_fusion`): all vector and keyword result lists are merged by RRF (k = 60),
    rewarding passages found by several variants or by both search types.
-6. **Reranking** (`rerank.rerank`, on by default): the fused pool of `rag_candidates` (20) passages goes to a
-   cross-encoder through OpenRouter's `/rerank` endpoint (default `cohere/rerank-5-fast`), which reads question and
-   passage together. If the call fails, the fused order is kept.
-7. **Diversity cap** (`rag.limit_per_doc`): at most `max_chunks_per_doc` (2) chunks of one job description, then
+6. **Diversity cap** (`rag.limit_per_doc`): at most `max_chunks_per_doc` (2) chunks of one job description, then
    the top `rag_top_n` passages.
-8. **Generation**: `rag.format_docs` numbers passages as `[n] (source, p. X)` for reports and
+7. **Generation**: `rag.format_docs` numbers passages as `[n] (source, p. X)` for reports and
    `[n] (title, employer, source)` for postings; prompts require citations.
 
 A third collection holds about 100 full job descriptions for Senior Data Scientist, Lead Data Scientist and Senior

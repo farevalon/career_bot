@@ -18,7 +18,7 @@ green. A warning under the title appears when `OPENROUTER_API_KEY` is missing.
 | Strategic development | 2–5 year demand outlook, emerging roles, development areas, strategic paths |
 | Personal development | Plan for 3 months, 6 months and 1–2 years, tailored to seniority |
 | Career chat | Chatbot with advanced RAG and tool calling. Each answer lists the tools used and their output; suggested follow-up questions are clickable |
-| Settings | Models, answer language, temperature, max tokens, reasoning effort, parallelism, sources, retrieval (query translation, hybrid search, reranking), knowledge base (WEF report, job descriptions), usage and cost, session restore / reset, each in a collapsible section |
+| Settings | Models, answer language, temperature, max tokens, reasoning effort, parallelism, sources, retrieval (query translation, hybrid search), knowledge base (WEF report, job descriptions), usage and cost, session restore / reset, each in a collapsible section |
 
 ## Chat examples
 

@@ -41,7 +41,7 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 | Knowledge base relevant to the domain | ✅ | WEF report (`config.WEF_REPORT_URLS`, `knowledge_base.ingest_wef_reports`); job postings (`knowledge_base.index_postings`); about 100 full job descriptions for Senior Data Scientist, Lead Data Scientist and Senior Research Scientist (`job_descriptions.collect`, `knowledge_base.index_job_descriptions`), see [evaluation](evaluation.md) |
 | Standard document retrieval with embeddings | ✅ | `knowledge_base.OpenRouterEmbeddings`, Chroma stores via `knowledge_base.get_store` (one collection per embedding model: `knowledge_base.collection_name`) |
 | Chunking strategy | ✅ | `knowledge_base.split_text`: 1200 characters, 150 overlap, cut at paragraph / sentence boundaries; page and source kept as metadata. Job descriptions: 900 / 120 with a contextual header line and position, employer and URL metadata (`knowledge_base.job_description_chunks`) |
-| Similarity search | ✅ | `rag.retrieve` → `similarity_search_by_vector` (plus BM25 when hybrid search is on), then cross-encoder reranking (`rerank.rerank`) and a per-posting diversity cap (`rag.limit_per_doc`) |
+| Similarity search | ✅ | `rag.retrieve` → `similarity_search_by_vector` (plus BM25 when hybrid search is on), then a per-posting diversity cap (`rag.limit_per_doc`) |
 
 ### 2.2 Tool calling
 
@@ -114,7 +114,7 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 | Multi-language support | ✅ | `Settings.language` (`config.LANGUAGES`, or type any) → `{language}` in the assessment and chat prompts; the chat follows the user's language; search queries always in English (`prompts/query_translation.md`), so questions in any language find English passages. UI labels stay English |
 | Automated knowledge base updates | ◐ | WEF store built automatically when empty (`analysis._wef_passages`); no scheduled refresh |
 | Advanced analytics dashboard | ◐ | Usage per feature and per call; no trends over time |
-| A/B testing of RAG strategies | ✅ | `scripts/evaluate_rag.py retrieval`: vector vs hybrid vs hybrid + rerank on the 20 evaluation cases, same candidate pool, precision@k, hit@k, MRR and nDCG (`runner.compare_retrieval`, `metrics`) |
+| A/B testing of RAG strategies | ✅ | `scripts/evaluate_rag.py retrieval`: vector vs hybrid search on the 20 evaluation cases, same result pool, precision@k, hit@k, MRR and nDCG (`runner.compare_retrieval`, `metrics`) |
 | Tools as MCP servers | ✗ | |
 | RAG evaluation (RAGAs or other) | ✅ | Own framework: 20 synthetic fit questions (`evals/fit_queries.json`), LLM-as-judge with a human-centred rubric (`evaluation.judge`, `prompts/judge_fit_answer.md`), blind human review sheet and judge–human agreement (weighted kappa). See [evaluation](evaluation.md) |
 

@@ -13,15 +13,14 @@ from career_bot.evaluation.dataset import EvalCase
 from career_bot.evaluation.judge import CRITERIA, JudgeVerdict, judge_answer, verdict_row
 from career_bot.evaluation.metrics import mean, retrieval_scores
 from career_bot.retrieval.rag import retrieve
-from career_bot.retrieval.rerank import get_reranker
 
 # Retrieval strategies compared on the same questions (A/B test). Query translation is off so only the search
 # stage differs and no chat-model calls are needed.
 RETRIEVAL_CONFIGS = {
-    "vector": {"hybrid": False, "rerank": False},
-    "hybrid": {"hybrid": True, "rerank": False},
-    "hybrid+rerank": {"hybrid": True, "rerank": True},
+    "vector": {"hybrid": False},
+    "hybrid": {"hybrid": True},
 }
+POOL_SIZE = 20  # results per search for every config, so the strategies rank the same pool
 
 
 def search_query(case: EvalCase) -> str:
@@ -36,16 +35,11 @@ def compare_retrieval(
     position (weak label from the corpus metadata). Returns (rows per case and config, mean metrics per config)."""
     rows = []
     for name, cfg in (configs or RETRIEVAL_CONFIGS).items():
-        reranker = get_reranker(replace(settings, rag_rerank=True)) if cfg["rerank"] else None
-        if cfg["rerank"] and reranker is None:
-            raise ValueError("Reranking needs OPENROUTER_API_KEY.")
         for case in cases:
             with usage.feature(f"Eval retrieval: {name}"):
                 docs = retrieve(
-                    # Same candidate pool for every config (k per search), so only the ranking differs.
-                    search_query(case), store, None, translate=False, k=settings.rag_candidates, top_n=k,
-                    hybrid=cfg["hybrid"], fallback=False,  # a failing reranker must not pass as "reranked"
-                    reranker=reranker, candidates=settings.rag_candidates, max_per_doc=settings.max_chunks_per_doc,
+                    search_query(case), store, None, translate=False, k=POOL_SIZE, top_n=k, hybrid=cfg["hybrid"],
+                    max_per_doc=settings.max_chunks_per_doc,
                 )
             relevant = [d.metadata.get("position") == case.position for d in docs]
             rows.append({"config": name, "id": case.id, "position": case.position, **retrieval_scores(relevant, k),
@@ -59,7 +53,7 @@ def compare_retrieval(
 
 
 def answer_case(case: EvalCase, settings: Settings, llm) -> tuple[str, list[dict]]:
-    """Ask the real chatbot (tools, retrieval, reranking) the case's question with the case's profile."""
+    """Ask the real chatbot (tools and retrieval) the case's question with the case's profile."""
     ctx = BotContext(
         settings=replace(settings, language=case.language), llm=llm, profile=case.profile, prefs=case.prefs(),
         suggest_follow_ups=False,

@@ -12,7 +12,6 @@ from career_bot.data.market_data import fetch_job_market
 from career_bot.data.models import compute_skill_gap
 from career_bot.retrieval import knowledge_base as kb
 from career_bot.retrieval.rag import format_docs, retrieve
-from career_bot.retrieval.rerank import get_reranker
 
 if TYPE_CHECKING:
     from career_bot.chat.chatbot import BotContext
@@ -32,7 +31,7 @@ def build_tools(ctx: BotContext) -> list:
         docs = retrieve(
             _clip(query), kb.get_store(collection, s), ctx.llm,
             translate=s.rag_query_translation, top_n=s.rag_top_n, where=where, hybrid=s.rag_hybrid,
-            reranker=get_reranker(s, ctx.llm), candidates=s.rag_candidates, max_per_doc=s.max_chunks_per_doc,
+            max_per_doc=s.max_chunks_per_doc,
         )
         return format_docs(docs) or "No relevant passages found."
 

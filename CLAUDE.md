@@ -31,7 +31,7 @@ tool-calling chatbot. All LLM and embedding calls go through OpenRouter's OpenAI
 
 **Layout.** `main.py` (project root) is the Streamlit entry point; it puts `src/` on `sys.path`. Modules are grouped
 by concern into subpackages of `src/career_bot/`: `core/` (config, llm, prompts, usage, parallel), `data/` (models,
-cv_parser, market_data, job_descriptions, session_io), `retrieval/` (knowledge_base, rag, rerank), `assessment/` (analysis, matching), `chat/`
+cv_parser, market_data, job_descriptions, session_io), `retrieval/` (knowledge_base, rag), `assessment/` (analysis, matching), `chat/`
 (chatbot, tools), `evaluation/` (dataset, metrics, judge, runner) and `ui/` (Streamlit, incl. state). Import modules by full path, e.g.
 `from career_bot.retrieval import rag`; package `__init__` files hold only a docstring (except `ui`, which re-exports
 the tab functions). New modules go into the matching subpackage; no generic `modules/` or `utils/` folder.
@@ -57,7 +57,7 @@ must not call `st.*`; UI updates go through the calling thread (e.g. `on_progres
 `st.session_state.usage` at the start of every run in `main.py`; `usage.feature("...")` labels calls. Recording
 happens in two places: `UsageCallbackHandler` (attached to every `ChatOpenAI` in `llm.get_llm`) and
 `OpenRouterEmbeddings` in `retrieval/knowledge_base.py`. New LLM or embedding code must go through `llm.get_llm` /
-`kb.get_embeddings` (or, for reranking, `rerank.rerank`) to be counted. Cost comes from OpenRouter's `usage.cost`, else an estimate from its price list.
+`kb.get_embeddings` to be counted. Cost comes from OpenRouter's `usage.cost`, else an estimate from its price list.
 
 **LLM settings.** `llm.request_extras` sends `reasoning.effort` and `usage.include` via `extra_body`; `max_tokens`
 covers reasoning tokens too.
@@ -65,10 +65,8 @@ covers reasoning tokens too.
 **RAG** (`retrieval/rag.py`, `retrieval/knowledge_base.py`). Query translation (multi-query + step-back) → all variants embedded in one
 request → per variant a Chroma vector search plus, with `settings.rag_hybrid`, a BM25 keyword search
 (`rag.keyword_index`, cached per collection size), both optionally restricted by a metadata filter (`where=`) →
-Reciprocal Rank Fusion → with a `reranker` (`retrieval/rerank.py`, OpenRouter `/rerank`, on when
-`settings.rag_rerank` and a key is set; `RERANK_MODEL="llm (chat model)"` / `rerank.llm_rerank` scores with the chat
-model when guardrails block the rerank models) the fused pool of `rag_candidates` is re-scored; a failing reranker falls
-back to the RRF order → `limit_per_doc` caps chunks per `job_id` → top `rag_top_n`. Multi-key `where` filters go
+Reciprocal Rank Fusion → `limit_per_doc` caps chunks per `job_id` (`settings.max_chunks_per_doc`) → top
+`rag_top_n`. Multi-key `where` filters go
 through `rag.chroma_filter` (`$and`). Chroma persists in `data/chroma`, with one collection
 per embedding model (`collection_name`), so switching embedding models never mixes vector sizes. The WEF store is
 auto-built on first use if empty.

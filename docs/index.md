@@ -39,8 +39,7 @@ src/career_bot/                 # the package, grouped by concern (one subpackag
 │   └── session_io.py           #   session JSON / PDF save and restore
 ├── retrieval/                  # knowledge base and advanced RAG
 │   ├── knowledge_base.py       #   chunking, embeddings, Chroma stores
-│   ├── rag.py                  #   query translation, hybrid search (BM25 + vectors), filters, RRF, diversity
-│   └── rerank.py               #   cross-encoder reranking via OpenRouter /rerank
+│   └── rag.py                  #   query translation, hybrid search (BM25 + vectors), filters, RRF, diversity
 ├── assessment/                 # the three-step assessment pipeline
 │   ├── analysis.py             #   job market step, strategic projection, development plan
 │   └── matching.py             #   profile <-> posting embedding similarity

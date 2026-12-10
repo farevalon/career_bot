@@ -2,7 +2,7 @@
 
 The chat can judge how a candidate's background fits three positions: **Senior Data Scientist**, **Lead Data
 Scientist** and **Senior Research Scientist**. It searches a corpus of about 100 full job descriptions with
-semantic search, hybrid keyword search and reranking. Twenty synthetic fit questions measure retrieval and answer
+semantic search and hybrid keyword search. Twenty synthetic fit questions measure retrieval and answer
 quality, using metrics, an LLM judge and human review.
 
 ## Corpus
@@ -18,8 +18,8 @@ quality, using metrics, an LLM judge and human review.
 
 A run on 2026-12-10 collected 44 Senior Data Scientist, 14 Lead Data Scientist and 42 Senior Research Scientist
 postings (median 4,000 characters). Germany has few postings titled "Lead Data Scientist", so that position keeps
-every lead or head role in data science and AI that matches. Most descriptions are in German. The embedding and
-reranking models are multilingual, so English questions still find them.
+every lead or head role in data science and AI that matches. Most descriptions are in German. The embedding model is
+multilingual, so English questions still find them.
 
 ```bash
 uv run python scripts/job_descriptions.py download          # free: public API, about 250 requests
@@ -40,12 +40,9 @@ In the app, **Settings → Knowledge base → Download and index job description
 | Stable ids `<refnr>-<n>` | Re-indexing updates chunks instead of duplicating them | `index_job_descriptions` |
 | Query translation (multi-query + step-back) | Covers different wordings; queries in English while the corpus is German | `rag.translate_query` |
 | Hybrid search: vectors + BM25, fused by Reciprocal Rank Fusion | Exact terms (tool names, "PhD", "Führung") plus meaning | `rag.retrieve`, `rag.BM25` |
-| Wide candidate pool, then cross-encoder **reranking** | Bi-encoders score query and chunk separately; a cross-encoder reads them together. 20 candidates → top 6 | `rerank.rerank` (OpenRouter `/rerank`, default `cohere/rerank-5-fast`) |
 | Diversity cap: at most 2 chunks per posting | One long posting can't fill the context; answers see several employers | `rag.limit_per_doc` |
-| Graceful fallback | If the reranker fails, the fused order is used and the answer still comes; evaluations use `fallback=False` so a failure is never reported as "reranked" | `rag.retrieve` |
-| LLM reranker option | Where an OpenRouter account's guardrails block the rerank models (OpenRouter answers 404 "Model blocked by guardrail"), `RERANK_MODEL="llm (chat model)"` or Settings → Retrieval → Reranker makes the chat model score the 20 candidates (one call per search) | `rerank.llm_rerank`, `prompts/rerank.md` |
 | Citations `[n] (title, employer, source)` | Answers point to the posting they rely on | `rag.format_docs`, `prompts/chat_system.md` |
-| Cost tracked per call, reranker included | Visible in the sidebar and in the eval output | `usage.record_usage("rerank", …)` |
+| Cost tracked per call | Visible in the sidebar and in the eval output | `usage.record_usage` |
 
 The chat uses the corpus through the `search_job_descriptions` tool, with an optional `position` filter. The system
 prompt tells the model to compare requirements with the candidate's background, name strengths and gaps, and
@@ -72,16 +69,16 @@ extend them with domain experts.
 
 ### 1. Retrieval (A/B test, cheap)
 
-`scripts/evaluate_rag.py retrieval` runs every case through three strategies on the same candidate pool:
-`vector`, `hybrid` and `hybrid+rerank`. A passage counts as relevant when it comes from a posting of the case's
+`scripts/evaluate_rag.py retrieval` runs every case through two strategies on the same pool of 20 results per
+search: `vector` and `hybrid`. A passage counts as relevant when it comes from a posting of the case's
 position. This is a weak label from the corpus metadata; there are no human relevance judgements yet. The script
 reports precision@6, hit@6, MRR and nDCG@6 per strategy. Query translation is off, so only the search stage
-differs. It costs one embedding per case plus reranker calls: less than one cent.
+differs. It costs one embedding per case and strategy: a fraction of a cent.
 
 ### 2. Answers: LLM-as-judge
 
 `scripts/evaluate_rag.py answers` asks the **real chatbot** each question with the case's profile, so the run uses
-its tools, retrieval and reranking. A judge model then grades the answer with `prompts/judge_fit_answer.md`
+its tools and retrieval. A judge model then grades the answer with `prompts/judge_fit_answer.md`
 (structured output `judge.JudgeVerdict`):
 
 | Criterion (1–5) | Question the judge answers |
@@ -127,23 +124,21 @@ plus `recommendation`, `would_trust_advice (yes/no)` and `comments`.
 ## First results (2026-12-10)
 
 Retrieval A/B on the 20 cases (100 postings, 676 chunks, `openai/text-embedding-3-small`, 6 passages, the same
-20-candidate pool per strategy):
+pool of 20 results per search for both strategies):
 
 | Strategy | precision@6 | hit@6 | MRR | nDCG@6 |
 |---|---|---|---|---|
 | vector | 0.725 | 1.0 | 0.95 | 0.947 |
 | hybrid (vector + BM25, RRF) | 0.592 | 1.0 | 0.842 | 0.866 |
-| hybrid + rerank | not measured: the account's OpenRouter guardrail blocks all rerank models | | | |
 
 On this corpus, BM25 lowers position precision. The questions share generic words ("senior", "data", "role") with
 many postings of other positions, and most postings are German, so English keywords match only in part. Vector
-search alone ranks the right position higher. Before changing the default, re-run with reranking (allow a rerank
-model, or use the LLM reranker) and check answer quality, since the label only measures the position.
+search alone ranks the right position higher. Before turning hybrid search off for this corpus, check answer
+quality too, since the label only measures the position.
 
 ## Recommendations
 
-1. **Start cheap, then go end to end.** Run the retrieval A/B first. Keep reranking on only if it improves MRR or
-   nDCG on this corpus. Then run `answers --limit 5` to check the cost before the full set.
+1. **Start cheap, then go end to end.** Run the retrieval A/B first. Then run `answers --limit 5` to check the cost before the full set.
 2. **Calibrate the judge before trusting it.** Collect human ratings for the 20 answers once, measure agreement,
    and only then use the judge alone for regression checks after prompt or model changes.
 3. **Compare, don't only score.** When choosing between two chat models or prompts, also do pairwise comparisons:

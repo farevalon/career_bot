@@ -77,8 +77,7 @@ Every OpenRouter call is recorded with tokens and cost (sidebar, Settings → Us
 - **RAG**: WEF pages are chunked (1200 chars, 150 overlap) and embedded into Chroma. A question is rewritten into
   several queries plus a step-back query (always in English, the report's language). Each runs a vector search and a
   BM25 keyword search (hybrid, optionally with a metadata filter), all results are merged with Reciprocal Rank
-  Fusion, and a cross-encoder reranker (OpenRouter `/rerank`) picks the passages for the LLM. Passages are cited
-  as `[n]`.
+  Fusion. Passages are cited as `[n]`.
 - **Job descriptions**: about 100 full postings for Senior Data Scientist, Lead Data Scientist and Senior Research
   Scientist (Bundesagentur für Arbeit API) in their own Chroma collection, searched by the chat to judge how a
   background fits a role. 20 synthetic fit questions evaluate retrieval (A/B) and answers (LLM-as-judge plus human
@@ -113,8 +112,7 @@ src/career_bot/                 # the package, grouped by concern (one subpackag
 │   └── session_io.py           #   session JSON / PDF save and restore
 ├── retrieval/                  # knowledge base and advanced RAG
 │   ├── knowledge_base.py       #   chunking, embeddings, Chroma stores
-│   ├── rag.py                  #   query translation, hybrid search (BM25 + vectors), filters, RRF, diversity
-│   └── rerank.py               #   cross-encoder reranking via OpenRouter /rerank
+│   └── rag.py                  #   query translation, hybrid search (BM25 + vectors), filters, RRF, diversity
 ├── assessment/                 # the three-step assessment pipeline
 │   ├── analysis.py             #   job market step, strategic projection, development plan
 │   └── matching.py             #   profile <-> posting embedding similarity

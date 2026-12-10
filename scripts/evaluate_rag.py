@@ -1,6 +1,6 @@
 """Evaluate retrieval and answers on the synthetic fit questions (evals/fit_queries.json).
 
-    uv run python scripts/evaluate_rag.py retrieval            # A/B: vector vs hybrid vs hybrid+rerank (cheap)
+    uv run python scripts/evaluate_rag.py retrieval            # A/B: vector vs hybrid search (cheap)
     uv run python scripts/evaluate_rag.py answers [--limit 5]  # chatbot answers graded by an LLM judge
     uv run python scripts/evaluate_rag.py agreement data/evals/<run>/human_review.csv data/evals/<run>/judge.csv
 

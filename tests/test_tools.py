@@ -75,11 +75,11 @@ def test_skill_gap_analysis_uses_cv_skills():
     assert json.loads(out) == {"matched": ["python"], "missing": ["Spark"], "coverage": 0.5}
 
 
-def test_search_job_descriptions_filters_by_position_and_reranks(monkeypatch):
+def test_search_job_descriptions_filters_by_position(monkeypatch):
     seen = {}
 
-    def fake_retrieve(query, store, llm, translate, top_n, where, hybrid, reranker, candidates, max_per_doc):
-        seen.update(store=store, where=where, reranker=reranker, candidates=candidates, max_per_doc=max_per_doc)
+    def fake_retrieve(query, store, llm, translate, top_n, where, hybrid, max_per_doc):
+        seen.update(store=store, where=where, max_per_doc=max_per_doc)
         return [Document(page_content="Lead a team of 5", metadata={"title": "Lead DS", "company": "Acme",
                                                                     "source": "Arbeitsagentur"})]
 
@@ -90,8 +90,7 @@ def test_search_job_descriptions_filters_by_position_and_reranks(monkeypatch):
     tool = {t.name: t for t in tools.build_tools(ctx)}["search_job_descriptions"]
     out = tool.invoke({"query": "team leadership", "position": "Lead Data Scientist"})
     assert seen["store"] == kb.JD_COLLECTION and seen["where"] == {"position": "Lead Data Scientist"}
-    assert seen["reranker"] is not None  # reranking is on by default when a key is set
-    assert (seen["candidates"], seen["max_per_doc"]) == (20, 2)
+    assert seen["max_per_doc"] == 2  # diversity cap: at most two chunks per posting
     assert out.startswith("[1] (Lead DS, Acme, Arbeitsagentur)")
 
 

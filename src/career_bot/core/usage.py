@@ -25,7 +25,7 @@ OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 class UsageRecord:
     timestamp: str
     feature: str
-    kind: str  # "chat", "embedding" or "rerank"
+    kind: str  # "chat" or "embedding"
     model: str
     prompt_tokens: int = 0
     completion_tokens: int = 0
@@ -103,7 +103,7 @@ def feature(name: str):
 def _price_list(base_url: str) -> dict[str, tuple[float, float]]:
     """USD per token (prompt, completion) for every OpenRouter model. Empty dict if the lookup fails."""
     prices: dict[str, tuple[float, float]] = {}
-    for path in ("/models", "/embeddings/models", "/rerank/models"):
+    for path in ("/models", "/embeddings/models"):
         try:
             resp = requests.get(base_url + path, timeout=15)
             resp.raise_for_status()

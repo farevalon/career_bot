@@ -114,24 +114,14 @@ class FakeStore:
         return {"ids": [], "documents": [], "metadatas": []}
 
 
-def test_compare_retrieval_scores_every_config(monkeypatch):
-    def put_case_position_first(query, docs):
-        return sorted(docs, key=lambda d: d.metadata["position"] not in query)
-
-    monkeypatch.setattr(runner, "get_reranker", lambda settings: put_case_position_first)
-    cases = dataset.load_cases()[:2]  # Senior Data Scientist cases
-    rows, summary = runner.compare_retrieval(cases, FakeStore(), Settings(openrouter_api_key="k"), k=3)
+def test_compare_retrieval_scores_every_config():
+    cases = dataset.load_cases()[:2]  # Senior Data Scientist cases; the fake store ranks that position second
+    rows, summary = runner.compare_retrieval(cases, FakeStore(), Settings(), k=3)
     assert len(rows) == 2 * len(runner.RETRIEVAL_CONFIGS)
-    assert summary["hybrid+rerank"]["mrr"] == 1.0  # reranker puts the matching position first
-    assert summary["vector"]["mrr"] == 0.5  # without reranking it is second
+    assert set(summary) == {"vector", "hybrid"}
+    assert summary["vector"]["mrr"] == 0.5
     assert summary["vector"]["precision@3"] == pytest.approx(0.333, abs=0.001)
-
-
-def test_compare_retrieval_rerank_needs_key(monkeypatch):
-    monkeypatch.setattr(runner, "get_reranker", lambda settings: None)
-    with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
-        runner.compare_retrieval(dataset.load_cases()[:1], FakeStore(), Settings(), configs={
-            "hybrid+rerank": {"hybrid": True, "rerank": True}})
+    assert rows[0]["retrieved"].startswith("Lead Data Scientist")
 
 
 def test_run_answers_judges_records_errors_and_summarizes(monkeypatch):
