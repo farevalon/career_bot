@@ -5,6 +5,7 @@ Note: scraping is fragile and subject to each site's terms of use. Keep request 
 """
 from __future__ import annotations
 
+import base64
 import logging
 from collections import Counter
 from dataclasses import dataclass
@@ -92,24 +93,52 @@ def fetch_stepstone(keywords: str, location: str, limit: int = 15) -> list[JobPo
     return jobs
 
 
-def fetch_arbeitsagentur(keywords: str, location: str, limit: int = 15) -> list[JobPosting]:
+ARBEITSAGENTUR_API = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
+ARBEITSAGENTUR_HEADERS = {**HEADERS, "X-API-Key": "jobboerse-jobsuche"}  # the public key of the Jobbörse web app
+
+
+def search_arbeitsagentur(keywords: str, location: str = "", size: int = 25, page: int = 1) -> list[dict]:
+    """Raw search results (v6 API): title, employer, locations and reference number of each posting."""
+    params = {"was": keywords, "size": size, "page": page}
+    if location and location.strip().lower() not in {"germany", "deutschland"}:
+        params["wo"] = location
     resp = requests.get(
-        "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs",
-        params={"was": keywords, "wo": location, "size": limit},
-        headers={**HEADERS, "X-API-Key": "jobboerse-jobsuche"},
-        timeout=TIMEOUT,
+        f"{ARBEITSAGENTUR_API}/pc/v6/jobs", params=params, headers=ARBEITSAGENTUR_HEADERS, timeout=TIMEOUT
     )
     resp.raise_for_status()
+    return resp.json().get("ergebnisliste", [])
+
+
+def arbeitsagentur_details(refnr: str) -> dict:
+    """Full posting, including the description text (`stellenangebotsBeschreibung`)."""
+    encoded = base64.b64encode(refnr.encode()).decode()
+    resp = requests.get(
+        f"{ARBEITSAGENTUR_API}/pc/v4/jobdetails/{encoded}", headers=ARBEITSAGENTUR_HEADERS, timeout=TIMEOUT
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+def arbeitsagentur_location(job: dict) -> str:
+    places = [(loc.get("adresse") or {}).get("ort", "") for loc in job.get("stellenlokationen") or []]
+    return ", ".join(dict.fromkeys(p for p in places if p))
+
+
+def arbeitsagentur_url(refnr: str) -> str:
+    return f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}" if refnr else ""
+
+
+def fetch_arbeitsagentur(keywords: str, location: str, limit: int = 15) -> list[JobPosting]:
     jobs = []
-    for job in resp.json().get("stellenangebote", [])[:limit]:
-        refnr = job.get("refnr", "")
+    for job in search_arbeitsagentur(keywords, location, size=limit)[:limit]:
+        refnr = job.get("referenznummer", "")
         jobs.append(JobPosting(
-            title=job.get("titel") or job.get("beruf", ""),
-            company=job.get("arbeitgeber", ""),
-            location=(job.get("arbeitsort") or {}).get("ort", ""),
+            title=job.get("stellenangebotsTitel") or job.get("hauptberuf", ""),
+            company=job.get("firma", ""),
+            location=arbeitsagentur_location(job),
             source="Arbeitsagentur",
-            url=f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}" if refnr else "",
-            description=job.get("beruf", ""),
+            url=arbeitsagentur_url(refnr),
+            description=job.get("hauptberuf", ""),
         ))
     return jobs
 

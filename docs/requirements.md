@@ -27,7 +27,7 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 | Streamlit or Next.js | ✅ | Streamlit: `main.py`, `ui/` |
 | Advanced RAG with **query translation** | ✅ | `rag.translate_query` (multi-query + step-back), `prompts/query_translation.md` |
 | Advanced RAG with **structured retrieval** | ✅ | Metadata filters `rag.retrieve(where=...)` → `tools.search_collected_jobs(source=...)`; the structured profile (`models.CandidateProfile`, extracted with `with_structured_output`) shapes the search queries (`models.search_keywords`, `analysis._wef_passages`) |
-| Tool calling for practical tasks | ✅ | Four tools in `chat/tools.py` (see 2.2) |
+| Tool calling for practical tasks | ✅ | Five tools in `chat/tools.py` (see 2.2) |
 | Focus on a specific domain | ✅ | Careers: WEF Future of Jobs Report 2025 + German / international job boards |
 | Detailed, context-aware responses | ✅ | The chat receives the candidate profile, the job market assessment and the last 10 messages (`chatbot.chat`, `chatbot.MAX_HISTORY`); assessments have a Concise / Detailed level (`config.DETAIL_LEVELS`) and build on each other |
 | VS Code as the editor | ✅ | Recommended extensions in `.vscode/extensions.json` (Python, Ruff, TOML, YAML, Markdown) |
@@ -38,16 +38,16 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 
 | Requirement | Status | Implementation |
 |---|---|---|
-| Knowledge base relevant to the domain | ✅ | WEF report (`config.WEF_REPORT_URLS`, `knowledge_base.ingest_wef_reports`); job postings (`knowledge_base.index_postings`) |
+| Knowledge base relevant to the domain | ✅ | WEF report (`config.WEF_REPORT_URLS`, `knowledge_base.ingest_wef_reports`); job postings (`knowledge_base.index_postings`); about 100 full job descriptions for Senior Data Scientist, Lead Data Scientist and Senior Research Scientist (`job_descriptions.collect`, `knowledge_base.index_job_descriptions`), see [evaluation](evaluation.md) |
 | Standard document retrieval with embeddings | ✅ | `knowledge_base.OpenRouterEmbeddings`, Chroma stores via `knowledge_base.get_store` (one collection per embedding model: `knowledge_base.collection_name`) |
-| Chunking strategy | ✅ | `knowledge_base.split_text`: 1200 characters, 150 overlap, cut at paragraph / sentence boundaries; page and source kept as metadata |
-| Similarity search | ✅ | `rag.retrieve` → `similarity_search_by_vector` (plus BM25 when hybrid search is on) |
+| Chunking strategy | ✅ | `knowledge_base.split_text`: 1200 characters, 150 overlap, cut at paragraph / sentence boundaries; page and source kept as metadata. Job descriptions: 900 / 120 with a contextual header line and position, employer and URL metadata (`knowledge_base.job_description_chunks`) |
+| Similarity search | ✅ | `rag.retrieve` → `similarity_search_by_vector` (plus BM25 when hybrid search is on), then a per-posting diversity cap (`rag.limit_per_doc`) |
 
 ### 2.2 Tool calling
 
 | Requirement | Status | Implementation |
 |---|---|---|
-| At least 3 different tools | ✅ (4) | `tools.search_wef_reports`, `tools.search_collected_jobs`, `tools.live_job_search`, `tools.skill_gap_analysis` |
+| At least 3 different tools | ✅ (5) | `tools.search_wef_reports`, `tools.search_collected_jobs`, `tools.search_job_descriptions`, `tools.live_job_search`, `tools.skill_gap_analysis` |
 | Relevant to the domain | ✅ | Report search, posting search, live job-board API / scraping, skill-gap analysis against the CV |
 | Examples: data analysis, calculations, API integrations | ✅ | Calculation (skill coverage), API integration (Arbeitsagentur REST API, LinkedIn, StepStone), retrieval |
 | Tool-calling loop | ✅ | `chatbot.chat` (`llm.bind_tools`, max 5 steps), errors as text in `chatbot._run_tool` |
@@ -80,7 +80,7 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 
 ## 3. Optional tasks
 
-**Bonus target: 2 medium + 1 hard.** Reached: **4 medium ✅ and 2 hard ✅**.
+**Bonus target: 2 medium + 1 hard.** Reached: **4 medium ✅ and 4 hard ✅**.
 
 ### 3.1 Easy
 
@@ -114,9 +114,9 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 | Multi-language support | ✅ | `Settings.language` (`config.LANGUAGES`, or type any) → `{language}` in the assessment and chat prompts; the chat follows the user's language; search queries always in English (`prompts/query_translation.md`), so questions in any language find English passages. UI labels stay English |
 | Automated knowledge base updates | ◐ | WEF store built automatically when empty (`analysis._wef_passages`); no scheduled refresh |
 | Advanced analytics dashboard | ◐ | Usage per feature and per call; no trends over time |
-| A/B testing of RAG strategies | ✗ | Query translation and hybrid search can be toggled, but results are not compared |
+| A/B testing of RAG strategies | ✅ | `scripts/evaluate_rag.py retrieval`: vector vs hybrid search on the 20 evaluation cases, same result pool, precision@k, hit@k, MRR and nDCG (`runner.compare_retrieval`, `metrics`) |
 | Tools as MCP servers | ✗ | |
-| RAG evaluation (RAGAs or other) | ✗ | |
+| RAG evaluation (RAGAs or other) | ✅ | Own framework: 20 synthetic fit questions (`evals/fit_queries.json`), LLM-as-judge with a human-centred rubric (`evaluation.judge`, `prompts/judge_fit_answer.md`), blind human review sheet and judge–human agreement (weighted kappa). See [evaluation](evaluation.md) |
 
 ## 4. Evaluation criteria
 
@@ -149,7 +149,7 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 
 | Criterion | Status |
 |---|---|
-| At least 2 medium and 1 hard optional task | ✅ Medium: multi-model, real-time knowledge-base updates, prompt-injection protection, token usage and costs. Hard: hybrid search, multi-language support |
+| At least 2 medium and 1 hard optional task | ✅ Medium: multi-model, real-time knowledge-base updates, prompt-injection protection, token usage and costs. Hard: hybrid search, multi-language support, A/B testing of RAG strategies, RAG evaluation |
 
 ## Known limitations
 
@@ -161,12 +161,14 @@ Status: ✅ done · ◐ partly done · ✗ not done.
 - Guardrails are prompt-based; there is no moderation model.
 - No login; the job-postings collection is shared; sessions with CV data are stored unencrypted.
 - The chat keeps the last 10 messages, without previous tool outputs.
-- Retrieval and answer quality are not measured.
+- Evaluation labels are weak: retrieval relevance comes from the posting's position, and the reference answers are
+  one expert view; the LLM judge needs calibration against human ratings.
+- The job-description corpus is a snapshot of one German job board; lead roles are scarce (14 of 100).
 
 ## Improvements
 
-- A cross-encoder re-ranker on top of hybrid search.
-- RAG evaluation with RAGAs or DeepEval on a fixed question set.
+- Human relevance labels for retrieved passages; pairwise answer comparisons; RAGAs or DeepEval on the same cases.
+- Scheduled corpus refresh and more job boards for the job-description corpus.
 - Table-aware PDF parsing; more sources (other WEF reports, OECD, labour statistics APIs).
 - Embedding-based skill matching; streaming answers; cached query translations.
 - A moderation model, per-session rate limits, per-user collections and encrypted sessions.

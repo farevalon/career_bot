@@ -137,9 +137,10 @@ def test_parse_stepstone_html(monkeypatch):
 
 
 def test_parse_arbeitsagentur_json(monkeypatch):
-    data = {"stellenangebote": [
-        {"titel": "Data Analyst", "arbeitgeber": "Stadt Bonn", "arbeitsort": {"ort": "Bonn"}, "refnr": "10001-1"}
-    ]}
+    data = {"ergebnisliste": [{
+        "stellenangebotsTitel": "Data Analyst", "firma": "Stadt Bonn", "referenznummer": "10001-1",
+        "stellenlokationen": [{"adresse": {"ort": "Bonn"}}, {"adresse": {"ort": "Bonn"}}],
+    }]}
     monkeypatch.setattr(market_data.requests, "get", lambda *a, **k: Resp(data=data))
     job = market_data.fetch_arbeitsagentur("data analyst", "Bonn")[0]
     assert (job.title, job.company, job.location) == ("Data Analyst", "Stadt Bonn", "Bonn")

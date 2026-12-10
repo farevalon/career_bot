@@ -24,6 +24,11 @@ repos:
     rev: 0.13.13
     hooks:
       - id: uv-lock  # uv.lock must match pyproject.toml
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: v6.3.0
+    hooks:
+      - id: reuse  # every file has licence and copyright information (REUSE.toml)
+        additional_dependencies: [charset-normalizer]
   - repo: local
     hooks:
       - id: pytest

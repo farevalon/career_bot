@@ -23,13 +23,15 @@ nav:
   - Setup: setup.md
   - Using the app: usage.md
   - Architecture: architecture.md
+  - Job-description RAG and evaluation: evaluation.md
   - Requirements map: requirements.md
   - Development: development.md
   - API reference:
       - chat/ (chatbot, tools): reference/chat.md
       - retrieval/ (knowledge base, RAG): reference/retrieval.md
       - assessment/ (pipeline, matching): reference/assessment.md
-      - data/ (models, CV, job sources, sessions): reference/data.md
+      - data/ (models, CV, job sources, job descriptions, sessions): reference/data.md
+      - evaluation/ (dataset, metrics, judge, runs): reference/evaluation.md
       - core/ (config, LLM, prompts, usage): reference/core.md
       - ui/ (session state): reference/ui.md
   - Changelog: changelog.md

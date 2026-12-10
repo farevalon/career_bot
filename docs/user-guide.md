@@ -72,6 +72,10 @@ OpenRouter, the service that runs the AI models.
 | Show me current openings for data engineers in Munich. | Search job sites live and link the postings |
 | Which StepStone postings mention MLOps? | Search the postings already collected |
 | What am I missing for a Head of Data Science role? | Compare your CV skills with the role |
+| Do I fit Lead Data Scientist roles, and what should I prepare? | Compare your background with about 100 real Senior Data Scientist, Lead Data Scientist and Senior Research Scientist job descriptions, name strengths and gaps, and recommend whether and how to apply |
+
+To use the job descriptions, open *Settings → Knowledge base* once and click *Download and index job
+descriptions*. It takes a few minutes and costs well under one cent.
 
 !!! note
     The bot answers career, skills and job-market questions only. It gives general information on contracts or

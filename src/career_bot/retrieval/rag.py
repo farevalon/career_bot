@@ -1,5 +1,5 @@
-"""Advanced RAG: query translation (multi-query + step-back), hybrid search (vectors + BM25 keywords) and
-Reciprocal Rank Fusion."""
+"""Advanced RAG: query translation (multi-query + step-back), hybrid search (vectors + BM25 keywords),
+Reciprocal Rank Fusion and a per-document diversity cap."""
 from __future__ import annotations
 
 import math
@@ -95,26 +95,57 @@ def keyword_index(store) -> BM25:
     return _BM25_CACHE[key]
 
 
+def chroma_filter(where: dict | None) -> dict | None:
+    """Chroma needs `$and` to combine several equality conditions; one condition stays as it is."""
+    if not where or len(where) == 1:
+        return where or None
+    return {"$and": [{key: value} for key, value in where.items()]}
+
+
+def limit_per_doc(docs: list[Document], max_per_doc: int | None, key: str = "job_id") -> list[Document]:
+    """Keep at most `max_per_doc` chunks with the same `metadata[key]`, so one long posting can't fill the context.
+    Chunks without the key are always kept."""
+    if not max_per_doc:
+        return docs
+    counts: Counter = Counter()
+    kept = []
+    for doc in docs:
+        doc_id = doc.metadata.get(key)
+        if doc_id is None or counts[doc_id] < max_per_doc:
+            kept.append(doc)
+            if doc_id is not None:
+                counts[doc_id] += 1
+    return kept
+
+
 def retrieve(
     question: str, store, llm, translate: bool = True, k: int = 4, top_n: int = 6, where: dict | None = None,
-    hybrid: bool = False,
+    hybrid: bool = False, max_per_doc: int | None = None,
 ) -> list[Document]:
-    """Query translation -> per variant: vector search, plus BM25 keyword search when `hybrid` -> RRF.
+    """Query translation -> per variant: vector search, plus BM25 keyword search when `hybrid` -> RRF
+    -> per-document cap -> top_n.
 
     `where` restricts both searches to chunks whose metadata matches (structured retrieval).
     """
     queries = translate_query(question, llm) if translate else [question]
     # One embeddings request for all query variants instead of one request per query.
     vectors = store.embeddings.embed_documents(queries)
-    results = [store.similarity_search_by_vector(v, k=k, filter=where) for v in vectors]
+    results = [store.similarity_search_by_vector(v, k=k, filter=chroma_filter(where)) for v in vectors]
     if hybrid:
         index = keyword_index(store)
         results += [index.search(q, k=k, where=where) for q in queries]
-    return reciprocal_rank_fusion(results, top_n=top_n)
+    # A larger fused list than needed, so the per-document cap still leaves top_n passages.
+    fused = reciprocal_rank_fusion(results, top_n=top_n * 3)
+    return limit_per_doc(fused, max_per_doc)[:top_n]
+
+
+def doc_label(doc: Document) -> str:
+    """Citation label: title and employer for job descriptions, source and page for report chunks."""
+    meta = doc.metadata
+    if meta.get("title"):
+        return ", ".join(x for x in (meta["title"], meta.get("company"), meta.get("source")) if x)
+    return f"{meta.get('source', 'unknown')}, p. {meta.get('page', '-')}"
 
 
 def format_docs(docs: list[Document]) -> str:
-    return "\n\n".join(
-        f"[{i}] ({d.metadata.get('source', 'unknown')}, p. {d.metadata.get('page', '-')}) {d.page_content}"
-        for i, d in enumerate(docs, start=1)
-    )
+    return "\n\n".join(f"[{i}] ({doc_label(d)}) {d.page_content}" for i, d in enumerate(docs, start=1))
