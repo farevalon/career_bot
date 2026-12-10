@@ -12,7 +12,7 @@ and are not included.
 
 ## [Unreleased]
 
-### Job-description RAG and evaluation (PR pending) - branch `feature/job-descriptions-rag-eval`
+### Job-description RAG and evaluation ([#7](https://github.com/farevalon/career_bot/pull/7), reviewed in [#6](https://github.com/farevalon/career_bot/pull/6))
 
 **OpenRouter usage:** 71 calls, 141,728 tokens (all input), $0.0028 (source: usage printed by
 `scripts/job_descriptions.py index` and `data/evals/<run>/usage.csv` of `scripts/evaluate_rag.py retrieval`;
@@ -39,13 +39,15 @@ then removed) were refused by the account's guardrail and not billed. No chat-mo
 - Tests for the corpus, retrieval changes and evaluation (all offline).
 
 #### Fixed
+- `.gitignore`: `data/` is anchored to the root (`/data/`); unanchored, it also matched `src/career_bot/data/`, so
+  `__init__.py` and `job_descriptions.py` of that package were never committed.
 - The Arbeitsagentur job source: the `pc/v4/jobs` search now returns 403, so the app uses `pc/v6/jobs` and its new
   field names.
 
 #### Changed
 - Citations of postings show title and employer (`rag.doc_label`); the chat prompt describes the new tool.
 
-### Requirements, docs, tooling and tests (PR pending) - branch `feature/docs-tooling-tests`
+### Requirements, docs, tooling and tests ([#5](https://github.com/farevalon/career_bot/pull/5)) - merged 2026-12-10
 
 **OpenRouter usage:** 0 calls, 0 tokens (0 in / 0 out), $0.0000 (source: saved app sessions). All tests use fake
 models; no app session was run on this branch.
