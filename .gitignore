@@ -60,8 +60,9 @@ _site/
 
 
 # Downloaded reports, job descriptions, the Chroma vector store and evaluation runs (rebuilt locally)
-vector_store/
-data/
+/vector_store/
+# Anchored to the root: src/career_bot/data/ is code and must stay tracked.
+/data/
 
 # Alternative TypeScript/Next.js port, kept as a separate repository
 .temp/
